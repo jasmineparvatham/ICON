@@ -116,6 +116,10 @@
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .chatBody {
@@ -124,14 +128,27 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  background: var(--bg-primary);
+  gap: 0.75rem;
+  /* WhatsApp-like subtle background pattern or color */
+  background: #0a0a0e; 
+}
+
+/* Custom Scrollbar for Chat */
+.chatBody::-webkit-scrollbar {
+  width: 6px;
+}
+.chatBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chatBody::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
 }
 
 .message {
   display: flex;
   flex-direction: column;
-  max-width: 70%;
+  max-width: 65%;
   align-self: flex-start;
 }
 
@@ -141,25 +158,34 @@
 
 .msgSender {
   font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-bottom: 0.25rem;
+  color: var(--accent-color); /* Distinct color for sender names */
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+  padding-left: 0.2rem;
 }
 
+/* Don't show sender name for my own messages to match WhatsApp */
 .myMessage .msgSender {
-  text-align: right;
+  display: none;
 }
 
 .msgContent {
   background: var(--bg-tertiary);
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
   border-top-left-radius: 0;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  position: relative;
+  word-wrap: break-word;
 }
 
+/* WhatsApp-style green bubble for own messages */
 .myMessage .msgContent {
-  background: var(--primary-color);
-  color: white;
-  border-top-left-radius: var(--radius-md);
+  background: #005c4b; /* WhatsApp dark mode green */
+  color: #e9edef;
+  border-top-left-radius: 12px;
   border-top-right-radius: 0;
 }
 
@@ -169,4 +195,22 @@
   padding: 1rem;
   background: var(--bg-secondary);
   border-top: 1px solid var(--border-color);
+  align-items: center;
+}
+
+.chatInputContainer .input-field {
+  border-radius: var(--radius-full);
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-tertiary);
+  border: none;
+}
+
+.chatInputContainer button {
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }

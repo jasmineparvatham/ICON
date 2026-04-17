@@ -48,17 +48,61 @@ app.get('/', (req, res) => {
   res.send('ICON API is running...');
 });
 
+const Message = require('./models/Message');
+
 // Socket.io setup
 io.on('connection', (socket) => {
   console.log('A user connected:', socket.id);
 
-  socket.on('join_project', (projectId) => {
+  socket.on('join_project', async (projectId) => {
     socket.join(projectId);
     console.log(`User joined project chat: ${projectId}`);
+    
+    try {
+      // Send historical messages to the user who just joined
+      const messages = await Message.find({ chatId: projectId, chatModel: 'Project' }).populate('sender', 'username name').sort({ createdAt: 1 });
+      
+      // Format messages for frontend
+      const formattedMessages = messages.map(msg => ({
+        projectId: msg.chatId,
+        sender: msg.sender.username,
+        content: msg.content,
+        timestamp: msg.createdAt
+      }));
+      
+      socket.emit('load_messages', formattedMessages);
+    } catch (error) {
+      console.error('Error fetching messages:', error);
+    }
   });
 
-  socket.on('send_message', (data) => {
-    io.to(data.projectId).emit('receive_message', data);
+  socket.on('send_message', async (data) => {
+    try {
+      // Find user by username since frontend sends username as sender
+      const User = require('./models/User');
+      const user = await User.findOne({ username: data.sender });
+      
+      if (user) {
+        // Save to Database
+        await Message.create({
+          chatId: data.projectId,
+          chatModel: 'Project',
+          sender: user._id,
+          content: data.content
+        });
+      }
+      
+      // Broadcast to room
+      io.to(data.projectId).emit('receive_message', data);
+    } catch (error) {
+      console.error('Error saving message:', error);
+    }
+  });
+
+  // Event to trigger workspace refresh for notes and files
+  socket.on('trigger_workspace_refresh', (projectId) => {
+    // Broadcast to everyone else in the room
+    socket.to(projectId).emit('refresh_workspace');
   });
   
   socket.on('disconnect', () => {

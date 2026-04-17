@@ -47,8 +47,19 @@ const Workspace = () => {
     socketRef.current = io('http://localhost:5000');
     socketRef.current.emit('join_project', id);
 
+    // Initial load of all past messages
+    socketRef.current.on('load_messages', (history) => {
+      setMessages(history);
+    });
+
+    // Real-time new messages
     socketRef.current.on('receive_message', (message) => {
       setMessages((prev) => [...prev, message]);
+    });
+
+    // Real-time workspace updates (notes/files)
+    socketRef.current.on('refresh_workspace', () => {
+      fetchWorkspace();
     });
 
     return () => {
@@ -86,7 +97,10 @@ const Workspace = () => {
       setNoteTitle('');
       setNoteContent('');
       setShowNoteForm(false);
-      fetchWorkspace(); // refresh notes
+      fetchWorkspace(); // refresh local notes
+      
+      // Notify team members to refresh
+      socketRef.current.emit('trigger_workspace_refresh', id);
     } catch (error) {
       console.error('Failed to add note', error);
     }
@@ -113,7 +127,10 @@ const Workspace = () => {
         type: uploadData.type
       }, { headers: { Authorization: `Bearer ${user.token}` } });
 
-      fetchWorkspace(); // refresh resources
+      fetchWorkspace(); // refresh local resources
+      
+      // Notify team members to refresh
+      socketRef.current.emit('trigger_workspace_refresh', id);
     } catch (error) {
       console.error('Failed to upload file', error);
       alert('Upload failed. Ensure backend is running and limit is 10MB.');
@@ -226,8 +243,9 @@ const Workspace = () => {
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Type a message..."
                 className="input-field"
+                style={{ flex: 1 }}
               />
-              <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem' }}>
+              <button type="submit" className="btn btn-primary">
                 <FiSend />
               </button>
             </form>
