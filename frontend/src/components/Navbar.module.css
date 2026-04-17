@@ -88,6 +88,15 @@
   position: relative;
 }
 
+.profileMenu::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 30px; /* Bridges the gap to the dropdown */
+}
+
 .avatar {
   width: 36px;
   height: 36px;

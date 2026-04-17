@@ -24,9 +24,16 @@ const Discovery = () => {
         const { data: projData } = await axios.get('http://localhost:5000/api/projects?discover=true', config);
         
         // Filter public projects that match query
-        const filteredProjects = projData.filter(p => 
-          p.isPublic && (p.name.toLowerCase().includes(query.toLowerCase()) || p.tags.some(t => t.toLowerCase().includes(query.toLowerCase())))
-        );
+        const filteredProjects = projData.filter(p => {
+          if (!p.isPublic) return false;
+          const searchStr = query.toLowerCase();
+          return (
+            (p.name && p.name.toLowerCase().includes(searchStr)) ||
+            (p.motto && p.motto.toLowerCase().includes(searchStr)) ||
+            (p.description && p.description.toLowerCase().includes(searchStr)) ||
+            (p.tags && p.tags.some(t => t.toLowerCase().includes(searchStr)))
+          );
+        });
         setProjects(filteredProjects);
 
         // Fetch users

@@ -5,7 +5,8 @@ const searchUsers = async (req, res) => {
     $or: [
       { name: { $regex: req.query.search, $options: 'i' } },
       { username: { $regex: req.query.search, $options: 'i' } },
-      { domain: { $regex: req.query.search, $options: 'i' } }
+      { domain: { $regex: req.query.search, $options: 'i' } },
+      { bio: { $regex: req.query.search, $options: 'i' } }
     ]
   } : {};
 
