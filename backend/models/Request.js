@@ -16,7 +16,7 @@ const RequestSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['Invite', 'Collab'],
+    enum: ['Invite', 'Collab', 'Join'],
     required: true
   },
   status: {

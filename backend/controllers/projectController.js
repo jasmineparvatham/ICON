@@ -34,13 +34,21 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   try {
-    const projects = await Project.find({
-      $or: [
-        { isPublic: true },
-        { creator: req.user._id },
-        { 'members.user': req.user._id }
-      ]
-    }).populate('creator', 'username name').sort({ createdAt: -1 });
+    const { discover } = req.query;
+    let query = {};
+    
+    if (discover === 'true') {
+      query = { isPublic: true };
+    } else {
+      query = {
+        $or: [
+          { creator: req.user._id },
+          { 'members.user': req.user._id }
+        ]
+      };
+    }
+
+    const projects = await Project.find(query).populate('creator', 'username name').sort({ createdAt: -1 });
     res.json(projects);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

@@ -20,9 +20,8 @@ const Discovery = () => {
       setLoading(true);
       try {
         const config = { headers: { Authorization: `Bearer ${user.token}` } };
-        // Fetch projects - assuming the backend returns all public projects by default when hitting /api/projects
-        // We'll filter on the frontend for simplicity, or ideally backend should have a specific public search endpoint
-        const { data: projData } = await axios.get('http://localhost:5000/api/projects', config);
+        // Fetch projects - only public projects for discovery
+        const { data: projData } = await axios.get('http://localhost:5000/api/projects?discover=true', config);
         
         // Filter public projects that match query
         const filteredProjects = projData.filter(p => 
