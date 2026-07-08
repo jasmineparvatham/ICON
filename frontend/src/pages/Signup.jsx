@@ -1,4 +1,4 @@
-import { useState, useContext } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthContext from '../context/AuthContext';
 import styles from './Auth.module.css';
@@ -8,13 +8,30 @@ const Signup = () => {
     username: '',
     name: '',
     email: '',
-    password: '',
-    domain: '',
-    skills: ''
+    password: ''
   });
   const [error, setError] = useState('');
+  const [passwordValidations, setPasswordValidations] = useState({
+    length: false,
+    upper: false,
+    lower: false,
+    number: false,
+    special: false
+  });
+  
   const { register } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const pw = formData.password;
+    setPasswordValidations({
+      length: pw.length >= 8,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      number: /\d/.test(pw),
+      special: /[@$!%*?&]/.test(pw)
+    });
+  }, [formData.password]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -22,10 +39,15 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const allValid = Object.values(passwordValidations).every(Boolean);
+    if (!allValid) {
+      setError('Please ensure your password meets all requirements.');
+      return;
+    }
+    
     try {
-      const submitData = { ...formData, skills: formData.skills.split(',').map(s => s.trim()) };
-      await register(submitData);
-      navigate('/dashboard');
+      await register(formData);
+      navigate('/complete-profile');
     } catch (err) {
       setError(err);
     }
@@ -60,16 +82,25 @@ const Signup = () => {
             <input type="password" name="password" className="input-field" value={formData.password} onChange={handleChange} required />
           </div>
           
-          <div className={styles.row}>
-            <div className={styles.inputGroup}>
-              <label>Domain (e.g., AI, Web)</label>
-              <input type="text" name="domain" className="input-field" value={formData.domain} onChange={handleChange} />
+          {formData.password && (
+            <div className={styles.passwordValidations} style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+              <div style={{ color: passwordValidations.length ? 'var(--success-color)' : 'inherit' }}>
+                {passwordValidations.length ? '✓' : '○'} At least 8 characters
+              </div>
+              <div style={{ color: passwordValidations.upper ? 'var(--success-color)' : 'inherit' }}>
+                {passwordValidations.upper ? '✓' : '○'} 1 uppercase letter
+              </div>
+              <div style={{ color: passwordValidations.lower ? 'var(--success-color)' : 'inherit' }}>
+                {passwordValidations.lower ? '✓' : '○'} 1 lowercase letter
+              </div>
+              <div style={{ color: passwordValidations.number ? 'var(--success-color)' : 'inherit' }}>
+                {passwordValidations.number ? '✓' : '○'} 1 number
+              </div>
+              <div style={{ color: passwordValidations.special ? 'var(--success-color)' : 'inherit' }}>
+                {passwordValidations.special ? '✓' : '○'} 1 special character (@$!%*?&)
+              </div>
             </div>
-            <div className={styles.inputGroup}>
-              <label>Skills (comma separated)</label>
-              <input type="text" name="skills" className="input-field" value={formData.skills} onChange={handleChange} />
-            </div>
-          </div>
+          )}
 
           <button type="submit" className="btn btn-primary" style={{width: '100%', marginTop: '1rem'}}>
             Sign Up

@@ -41,6 +41,38 @@ const UserSchema = new mongoose.Schema({
   profilePicture: {
     type: String,
     default: ''
+  },
+  profileCompleted: {
+    type: Boolean,
+    default: false
+  },
+  college: {
+    type: String,
+    default: ''
+  },
+  department: {
+    type: String,
+    default: ''
+  },
+  year: {
+    type: String,
+    default: ''
+  },
+  github: {
+    type: String,
+    default: ''
+  },
+  linkedin: {
+    type: String,
+    default: ''
+  },
+  portfolio: {
+    type: String,
+    default: ''
+  },
+  refreshToken: {
+    type: String,
+    default: ''
   }
 }, { timestamps: true });
 

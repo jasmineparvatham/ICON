@@ -1,6 +1,9 @@
 import { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
 
+// Configure Axios globally to send cookies
+axios.defaults.withCredentials = true;
+
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -9,23 +12,26 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const checkUserLoggedIn = async () => {
-      const userInfo = localStorage.getItem('userInfo');
-      if (userInfo) {
-        const parsedInfo = JSON.parse(userInfo);
-        try {
-          const config = {
-            headers: {
-              Authorization: `Bearer ${parsedInfo.token}`
-            }
-          };
-          const { data } = await axios.get('http://localhost:5000/api/auth/profile', config);
-          setUser({ ...data, token: parsedInfo.token });
-        } catch (error) {
-          console.error('Token invalid or expired', error);
-          localStorage.removeItem('userInfo');
+      try {
+        const { data } = await axios.get('http://localhost:5000/api/auth/profile');
+        setUser(data);
+      } catch (error) {
+        // If unauthorized, attempt to refresh the access token
+        if (error.response?.status === 401) {
+          try {
+            await axios.get('http://localhost:5000/api/auth/refresh');
+            const { data } = await axios.get('http://localhost:5000/api/auth/profile');
+            setUser(data);
+          } catch (refreshError) {
+            console.error('Session expired', refreshError);
+            setUser(null);
+          }
+        } else {
+          setUser(null);
         }
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkUserLoggedIn();
@@ -35,7 +41,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await axios.post('http://localhost:5000/api/auth/login', { email, password });
       setUser(data);
-      localStorage.setItem('userInfo', JSON.stringify(data));
       return data;
     } catch (error) {
       throw error.response?.data?.message || 'Login failed';
@@ -46,20 +51,23 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await axios.post('http://localhost:5000/api/auth/register', userData);
       setUser(data);
-      localStorage.setItem('userInfo', JSON.stringify(data));
       return data;
     } catch (error) {
       throw error.response?.data?.message || 'Registration failed';
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('userInfo');
+  const logout = async () => {
+    try {
+      await axios.post('http://localhost:5000/api/auth/logout');
+    } catch (error) {
+      console.error('Logout error', error);
+    }
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, setUser, login, register, logout, loading }}>
       {!loading && children}
     </AuthContext.Provider>
   );
