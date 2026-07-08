@@ -1,5 +1,6 @@
 const Project = require('../models/Project');
 const Workspace = require('../models/Workspace');
+const Activity = require('../models/Activity');
 
 const createProject = async (req, res) => {
   const { name, description, motto, domain, tags, isPublic } = req.body;
@@ -148,4 +149,16 @@ const deleteProject = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject };
+const getProjectActivities = async (req, res) => {
+  try {
+    const activities = await Activity.find({ project: req.params.projectId })
+      .populate('user', 'name username profilePicture')
+      .sort({ createdAt: -1 })
+      .limit(50);
+    res.json(activities);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities };

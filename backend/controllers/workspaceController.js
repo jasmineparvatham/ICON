@@ -1,11 +1,20 @@
 const Workspace = require('../models/Workspace');
 const Project = require('../models/Project');
+const Activity = require('../models/Activity');
 
 const getWorkspaceByProjectId = async (req, res) => {
   try {
     let workspace = await Workspace.findOne({ project: req.params.projectId })
-      .populate('notes.createdBy', 'username name')
-      .populate('resources.uploadedBy', 'username name');
+      .populate({ 
+        path: 'project', 
+        populate: [
+          { path: 'creator', select: '-password' },
+          { path: 'team' },
+          { path: 'members.user', select: '-password' }
+        ] 
+      })
+      .populate('notes.createdBy', 'username name profilePicture')
+      .populate('resources.uploadedBy', 'username name profilePicture');
 
     if (!workspace) {
       workspace = await Workspace.create({
@@ -14,6 +23,18 @@ const getWorkspaceByProjectId = async (req, res) => {
         resources: []
       });
       await Project.findByIdAndUpdate(req.params.projectId, { workspace: workspace._id });
+      
+      workspace = await Workspace.findById(workspace._id)
+        .populate({ 
+          path: 'project', 
+          populate: [
+            { path: 'creator', select: '-password' },
+            { path: 'team' },
+            { path: 'members.user', select: '-password' }
+          ] 
+        })
+        .populate('notes.createdBy', 'username name profilePicture')
+        .populate('resources.uploadedBy', 'username name profilePicture');
     }
     
     res.json(workspace);
@@ -35,6 +56,14 @@ const addNote = async (req, res) => {
     });
 
     await workspace.save();
+
+    await Activity.create({
+      project: req.params.projectId,
+      user: req.user._id,
+      action: 'created documentation',
+      metadata: { title }
+    });
+
     res.json(workspace.notes);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -55,6 +84,14 @@ const updateNote = async (req, res) => {
     note.updatedAt = Date.now();
 
     await workspace.save();
+
+    await Activity.create({
+      project: req.params.projectId,
+      user: req.user._id,
+      action: 'updated documentation',
+      metadata: { title: note.title }
+    });
+
     res.json(workspace.notes);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -76,6 +113,14 @@ const addResource = async (req, res) => {
     });
 
     await workspace.save();
+
+    await Activity.create({
+      project: req.params.projectId,
+      user: req.user._id,
+      action: 'uploaded file',
+      metadata: { name }
+    });
+
     res.json(workspace.resources);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

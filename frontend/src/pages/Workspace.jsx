@@ -1,16 +1,28 @@
 import { useState, useEffect, useContext, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { io } from 'socket.io-client';
-import { FiMessageSquare, FiFileText, FiUpload, FiSend, FiPlus, FiX } from 'react-icons/fi';
+import { FiMessageSquare, FiFileText, FiUpload, FiUsers, FiActivity, FiArrowLeft, FiLock, FiGlobe, FiLayout } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import styles from './Workspace.module.css';
 
+import OverviewTab from '../components/workspace/OverviewTab';
+import DocumentationTab from '../components/workspace/DocumentationTab';
+import FilesTab from '../components/workspace/FilesTab';
+import ChatTab from '../components/workspace/ChatTab';
+import MembersTab from '../components/workspace/MembersTab';
+import ActivityTab from '../components/workspace/ActivityTab';
+
+import Badge from '../components/ui/Badge';
+import Button from '../components/ui/Button';
+
 const Workspace = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [workspace, setWorkspace] = useState(null);
-  const [activeTab, setActiveTab] = useState('notes'); 
+  const [activities, setActivities] = useState([]);
+  const [activeTab, setActiveTab] = useState('overview'); 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
@@ -20,19 +32,17 @@ const Workspace = () => {
   const socketRef = useRef();
   const messagesEndRef = useRef(null);
 
-  // Note state
-  const [showNoteForm, setShowNoteForm] = useState(false);
-  const [noteTitle, setNoteTitle] = useState('');
-  const [noteContent, setNoteContent] = useState('');
-
   // File state
-  const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
 
   const fetchWorkspace = async () => {
     try {
       const { data } = await axios.get(`/api/projects/${id}/workspace`);
       setWorkspace(data);
+      
+      const activityRes = await axios.get(`/api/projects/${id}/activities`);
+      setActivities(activityRes.data);
+      
       setError('');
     } catch (error) {
       console.error('Error fetching workspace', error);
@@ -56,17 +66,14 @@ const Workspace = () => {
     socketRef.current = io('http://localhost:5000');
     socketRef.current.emit('join_project', id);
 
-    // Initial load of all past messages
     socketRef.current.on('load_messages', (history) => {
       setMessages(history);
     });
 
-    // Real-time new messages
     socketRef.current.on('receive_message', (message) => {
       setMessages((prev) => [...prev, message]);
     });
 
-    // Real-time workspace updates (notes/files)
     socketRef.current.on('refresh_workspace', () => {
       fetchWorkspace();
     });
@@ -95,20 +102,23 @@ const Workspace = () => {
     setNewMessage('');
   };
 
-  const handleAddNote = async (e) => {
-    e.preventDefault();
-    if (!noteTitle.trim()) return;
+  const handleAddNote = async (title, content) => {
     try {
-      await axios.post(`/api/projects/${id}/workspace/notes`, { title: noteTitle, content: noteContent });
-      setNoteTitle('');
-      setNoteContent('');
-      setShowNoteForm(false);
-      fetchWorkspace(); // refresh local notes
-      
-      // Notify team members to refresh
+      await axios.post(`/api/projects/${id}/workspace/notes`, { title, content });
+      fetchWorkspace();
       socketRef.current.emit('trigger_workspace_refresh', id);
     } catch (error) {
       console.error('Failed to add note', error);
+    }
+  };
+
+  const handleUpdateNote = async (noteId, title, content) => {
+    try {
+      await axios.put(`/api/projects/${id}/workspace/notes`, { noteId, title, content });
+      fetchWorkspace();
+      socketRef.current.emit('trigger_workspace_refresh', id);
+    } catch (error) {
+      console.error('Failed to update note', error);
     }
   };
 
@@ -122,20 +132,15 @@ const Workspace = () => {
     setUploading(true);
     try {
       const config = { headers: { 'Content-Type': 'multipart/form-data' } };
-      
-      // Upload file to server
       const { data: uploadData } = await axios.post('/api/upload', formData, config);
       
-      // Save resource link to workspace
       await axios.post(`/api/projects/${id}/workspace/resources`, {
         name: uploadData.name,
         url: uploadData.url,
         type: uploadData.type
       });
 
-      fetchWorkspace(); // refresh local resources
-      
-      // Notify team members to refresh
+      fetchWorkspace();
       socketRef.current.emit('trigger_workspace_refresh', id);
     } catch (error) {
       console.error('Failed to upload file', error);
@@ -145,137 +150,88 @@ const Workspace = () => {
     }
   };
 
-  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace...</div>;
-  if (error) {
-    return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-        <h2 style={{ color: 'var(--danger-color)', marginBottom: '1rem' }}>Workspace Not Found</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.6' }}>{error}</p>
-        {error.includes('initialized') && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-            <button className="btn btn-primary" onClick={() => { setLoading(true); fetchWorkspace(); }}>
-              Retry Initialization
-            </button>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-              Note: If this persists, your local backend server is likely running outdated code. Please restart it.
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  }
-  if (!workspace) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Workspace unavailable.</div>;
+  if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace architecture...</div>;
+  if (error) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--danger-color)' }}>{error}</div>;
+  if (!workspace || !workspace.project) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Workspace unavailable.</div>;
+
+  const project = workspace.project;
 
   return (
-    <div className={styles.workspaceContainer}>
-      <div className={styles.sidebar}>
-        <button 
-          className={`${styles.tabBtn} ${activeTab === 'notes' ? styles.active : ''}`}
-          onClick={() => setActiveTab('notes')}
-        >
-          <FiFileText /> Notes
-        </button>
-        <button 
-          className={`${styles.tabBtn} ${activeTab === 'files' ? styles.active : ''}`}
-          onClick={() => setActiveTab('files')}
-        >
-          <FiUpload /> Files
-        </button>
-        <button 
-          className={`${styles.tabBtn} ${activeTab === 'chat' ? styles.active : ''}`}
-          onClick={() => setActiveTab('chat')}
-        >
-          <FiMessageSquare /> Chat
-        </button>
-      </div>
-
-      <div className={styles.mainContent}>
-        {activeTab === 'notes' && (
-          <div className={`${styles.contentCard} card`} style={{ overflowY: 'auto' }}>
-            <div className={styles.contentHeader}>
-              <h2>Shared Notes</h2>
-              <button className="btn btn-primary" onClick={() => setShowNoteForm(!showNoteForm)}>
-                {showNoteForm ? <FiX /> : <FiPlus />} {showNoteForm ? 'Cancel' : 'New Note'}
-              </button>
+    <div className={styles.workspaceContainer} style={{ padding: '0', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 70px)' }}>
+      {/* Header Area */}
+      <div style={{ backgroundColor: 'var(--bg-dark)', borderBottom: '1px solid var(--border-color)', padding: '2rem 5% 0 5%' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+          <Button variant="ghost" size="sm" icon={<FiArrowLeft />} onClick={() => navigate(`/project/${id}`)} style={{ marginBottom: '1rem', padding: '0' }}>
+            Back to Project
+          </Button>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                <h1 style={{ margin: 0, fontSize: '2rem', color: 'var(--text-primary)' }}>{project.name}</h1>
+                <Badge variant={project.isPublic ? 'success' : 'warning'} icon={project.isPublic ? <FiGlobe /> : <FiLock />}>
+                  {project.isPublic ? 'Public' : 'Private'}
+                </Badge>
+              </div>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1.1rem', maxWidth: '800px' }}>{project.motto || 'Workspace Collaboration Environment'}</p>
             </div>
             
-            {showNoteForm && (
-              <form onSubmit={handleAddNote} style={{ marginBottom: '2rem', padding: '1rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)' }}>
-                <input type="text" className="input-field" placeholder="Note Title" value={noteTitle} onChange={e => setNoteTitle(e.target.value)} required style={{ marginBottom: '1rem' }} />
-                <textarea className="input-field" placeholder="Note Content" value={noteContent} onChange={e => setNoteContent(e.target.value)} rows="4" style={{ marginBottom: '1rem' }}></textarea>
-                <button type="submit" className="btn btn-primary">Save Note</button>
-              </form>
-            )}
-
-            <div className={styles.notesList}>
-              {workspace.notes.length === 0 && !showNoteForm ? (
-                <p className={styles.emptyText}>No notes found. Create one!</p>
-              ) : (
-                workspace.notes.map(note => (
-                  <div key={note._id} className={styles.noteItem}>
-                    <h3>{note.title}</h3>
-                    <p style={{ whiteSpace: 'pre-wrap' }}>{note.content}</p>
-                    <small>By {note.createdBy?.name || 'Unknown'}</small>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'files' && (
-          <div className={`${styles.contentCard} card`}>
-            <div className={styles.contentHeader}>
-              <h2>Resources & Files</h2>
-              <input type="file" ref={fileInputRef} onChange={handleFileUpload} style={{ display: 'none' }} />
-              <button className="btn btn-primary" onClick={() => fileInputRef.current.click()} disabled={uploading}>
-                <FiUpload /> {uploading ? 'Uploading...' : 'Upload File'}
-              </button>
-            </div>
-            <div className={styles.filesList}>
-              {workspace.resources.length === 0 ? (
-                <p className={styles.emptyText}>No files uploaded yet.</p>
-              ) : (
-                workspace.resources.map(res => (
-                  <div key={res._id} className={styles.fileItem}>
-                    <a href={res.url} target="_blank" rel="noreferrer">{res.name}</a>
-                    <small>{res.type}</small>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'chat' && (
-          <div className={`${styles.contentCard} card`} style={{ display: 'flex', flexDirection: 'column', padding: 0 }}>
-            <div className={styles.chatHeader}>
-              <h2>Project Chat</h2>
-            </div>
-            <div className={styles.chatBody}>
-              {messages.map((msg, index) => (
-                <div key={index} className={`${styles.message} ${msg.sender === user.username ? styles.myMessage : ''}`}>
-                  <span className={styles.msgSender}>{msg.sender}</span>
-                  <div className={styles.msgContent}>{msg.content}</div>
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              {project.team && (
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Team</div>
+                  <div style={{ fontWeight: '600' }}>{project.team.teamName}</div>
                 </div>
-              ))}
-              <div ref={messagesEndRef} />
+              )}
             </div>
-            <form onSubmit={sendMessage} className={styles.chatInputContainer}>
-              <input 
-                type="text" 
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type a message..."
-                className="input-field"
-                style={{ flex: 1 }}
-              />
-              <button type="submit" className="btn btn-primary">
-                <FiSend />
-              </button>
-            </form>
           </div>
-        )}
+
+          {/* Navigation Tabs */}
+          <div style={{ display: 'flex', gap: '2rem', marginTop: '2rem' }}>
+            <button className={`${styles.navTab} ${activeTab === 'overview' ? styles.activeTab : ''}`} onClick={() => setActiveTab('overview')}>
+              <FiLayout /> Overview
+            </button>
+            <button className={`${styles.navTab} ${activeTab === 'documentation' ? styles.activeTab : ''}`} onClick={() => setActiveTab('documentation')}>
+              <FiFileText /> Documentation
+            </button>
+            <button className={`${styles.navTab} ${activeTab === 'files' ? styles.activeTab : ''}`} onClick={() => setActiveTab('files')}>
+              <FiUpload /> Files
+            </button>
+            <button className={`${styles.navTab} ${activeTab === 'chat' ? styles.activeTab : ''}`} onClick={() => setActiveTab('chat')}>
+              <FiMessageSquare /> Chat
+            </button>
+            <button className={`${styles.navTab} ${activeTab === 'members' ? styles.activeTab : ''}`} onClick={() => setActiveTab('members')}>
+              <FiUsers /> Members
+            </button>
+            <button className={`${styles.navTab} ${activeTab === 'activity' ? styles.activeTab : ''}`} onClick={() => setActiveTab('activity')}>
+              <FiActivity /> Activity
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Area */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 5%', backgroundColor: 'var(--bg-base)' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+          {activeTab === 'overview' && (
+            <OverviewTab project={project} activities={activities} setActiveTab={setActiveTab} />
+          )}
+          {activeTab === 'documentation' && (
+            <DocumentationTab notes={workspace.notes} onAddNote={handleAddNote} onUpdateNote={handleUpdateNote} />
+          )}
+          {activeTab === 'files' && (
+            <FilesTab resources={workspace.resources} onFileUpload={handleFileUpload} uploading={uploading} />
+          )}
+          {activeTab === 'chat' && (
+            <ChatTab messages={messages} newMessage={newMessage} setNewMessage={setNewMessage} sendMessage={sendMessage} messagesEndRef={messagesEndRef} currentUser={user} />
+          )}
+          {activeTab === 'members' && (
+            <MembersTab project={project} />
+          )}
+          {activeTab === 'activity' && (
+            <ActivityTab activities={activities} />
+          )}
+        </div>
       </div>
     </div>
   );
