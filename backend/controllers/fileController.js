@@ -1,6 +1,7 @@
 const File = require('../models/File');
 const Project = require('../models/Project');
 const Activity = require('../models/Activity');
+const Notification = require('../models/Notification');
 
 const createFileRecord = async (req, res) => {
   const { name, originalName, size, type, folder, url } = req.body;
@@ -24,6 +25,31 @@ const createFileRecord = async (req, res) => {
       action: 'uploaded file',
       metadata: { name }
     });
+
+    const project = await Project.findById(req.params.projectId);
+    if (project) {
+      const notifications = project.members
+        .filter(m => m.user.toString() !== req.user._id.toString())
+        .map(m => ({
+          user: m.user,
+          content: `${req.user.name} uploaded a file: ${name}`,
+          type: 'File',
+          relatedId: file._id
+        }));
+      
+      if (project.creator.toString() !== req.user._id.toString()) {
+        notifications.push({
+          user: project.creator,
+          content: `${req.user.name} uploaded a file: ${name}`,
+          type: 'File',
+          relatedId: file._id
+        });
+      }
+      
+      if (notifications.length > 0) {
+        await Notification.insertMany(notifications);
+      }
+    }
 
     res.status(201).json(file);
   } catch (error) {

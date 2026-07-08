@@ -14,6 +14,7 @@ const teamRoutes = require('./routes/teamRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const taskRoutes = require('./routes/taskRoutes');
+const searchRoutes = require('./routes/searchRoutes');
 const path = require('path');
 
 // Load env vars
@@ -51,6 +52,7 @@ app.use('/api/projects/:projectId/workspace', workspaceRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/search', searchRoutes);
 
 // Basic Route
 app.get('/', (req, res) => {
@@ -93,12 +95,34 @@ io.on('connection', (socket) => {
       
       if (user) {
         // Save to Database
-        await Message.create({
+        const message = await Message.create({
           chatId: data.projectId,
           chatModel: 'Project',
           sender: user._id,
           content: data.content
         });
+
+        // Mention detection
+        const mentionRegex = /@(\w+)/g;
+        let match;
+        const mentionedUsernames = [];
+        while ((match = mentionRegex.exec(data.content)) !== null) {
+          mentionedUsernames.push(match[1]);
+        }
+
+        if (mentionedUsernames.length > 0) {
+          const mentionedUsers = await User.find({ username: { $in: mentionedUsernames } });
+          const Notification = require('./models/Notification');
+          const notifications = mentionedUsers.map(u => ({
+            user: u._id,
+            content: `${user.name} mentioned you in chat`,
+            type: 'Mention',
+            relatedId: data.projectId
+          }));
+          if (notifications.length > 0) {
+            await Notification.insertMany(notifications);
+          }
+        }
       }
       
       // Broadcast to room

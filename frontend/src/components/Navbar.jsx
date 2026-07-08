@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { FiSearch, FiBell, FiLogOut, FiUser, FiUsers, FiSettings } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
-import NotificationsPanel from './NotificationsPanel';
+import NotificationCenter from './NotificationCenter';
 import Avatar from './ui/Avatar';
 import styles from './Navbar.module.css';
 
@@ -12,10 +12,11 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchRef = useRef(null);
   
-  // Modals / Dropdowns
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const menuRef = useRef(null);
 
@@ -24,16 +25,12 @@ const Navbar = () => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setShowProfileMenu(false);
-        setShowNotifications(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setSearchResults(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    
-    if (user) {
-      axios.get('/api/requests').then(res => {
-        setPendingRequestsCount(res.data.length);
-      }).catch(err => console.error(err));
-    }
     
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [user]);
@@ -43,10 +40,29 @@ const Navbar = () => {
     navigate('/login');
   };
 
-  const handleSearch = (e) => {
+  const handleSearchChange = async (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    if (val.trim().length > 1) {
+      setIsSearching(true);
+      try {
+        const { data } = await axios.get(`/api/search/global?q=${encodeURIComponent(val)}`);
+        setSearchResults(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsSearching(false);
+      }
+    } else {
+      setSearchResults(null);
+    }
+  };
+
+  const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/discovery?q=${encodeURIComponent(searchQuery)}`);
+      setSearchResults(null);
     }
   };
 
@@ -69,40 +85,96 @@ const Navbar = () => {
           </div>
         </div>
         
-        <form onSubmit={handleSearch} className={styles.searchBar}>
-          <FiSearch className={styles.searchIcon} />
-          <input 
-            type="text" 
-            placeholder="Search projects, users..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
+        <div style={{ position: 'relative', flex: 1, maxWidth: '400px' }} ref={searchRef}>
+          <form onSubmit={handleSearchSubmit} className={styles.searchBar}>
+            <FiSearch className={styles.searchIcon} />
+            <input 
+              type="text" 
+              placeholder="Search ICON..." 
+              value={searchQuery}
+              onChange={handleSearchChange}
+            />
+          </form>
+          
+          {searchResults && (
+            <div className="card" style={{ 
+              position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '0.5rem', 
+              maxHeight: '400px', overflowY: 'auto', zIndex: 1000, padding: '1rem',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
+            }}>
+              {isSearching ? <div style={{ color: 'var(--text-muted)' }}>Searching...</div> : (
+                <>
+                  {searchResults.users?.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Users</h4>
+                      {searchResults.users.map(u => (
+                        <Link key={u._id} to={`/profile/${u.username}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                          <Avatar src={u.profilePicture} name={u.username} size="sm" />
+                          <span>{u.name || u.username}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {searchResults.teams?.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Teams</h4>
+                      {searchResults.teams.map(t => (
+                        <Link key={t._id} to={`/team/${t.username}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                          <Avatar src={t.logo} name={t.teamName} size="sm" shape="square" />
+                          <span>{t.teamName}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {searchResults.projects?.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Projects</h4>
+                      {searchResults.projects.map(p => (
+                        <Link key={p._id} to={`/workspace/${p._id}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                          <div style={{ fontWeight: '500' }}>{p.name}</div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {searchResults.documents?.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Documents</h4>
+                      {searchResults.documents.map(d => (
+                        <Link key={d._id} to={`/workspace/${d.project}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                          <div style={{ fontWeight: '500' }}>📄 {d.title}</div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {searchResults.tasks?.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Tasks</h4>
+                      {searchResults.tasks.map(t => (
+                        <Link key={t._id} to={`/workspace/${t.project}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                          <div style={{ fontWeight: '500' }}>✅ {t.title}</div>
+                          <Badge variant="secondary">{t.status}</Badge>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {(!searchResults.users?.length && !searchResults.teams?.length && !searchResults.projects?.length && !searchResults.documents?.length && !searchResults.tasks?.length) && (
+                    <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '1rem 0' }}>No results found</div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
         
         <div className={styles.navActions} ref={menuRef}>
           <div className={styles.iconWrapper}>
-            <button 
-              className={`${styles.iconBtn} ${showNotifications ? styles.iconBtnActive : ''}`}
-              onClick={() => { setShowNotifications(!showNotifications); setShowProfileMenu(false); }}
-            >
-              <FiBell />
-              {pendingRequestsCount > 0 && (
-                <span style={{ position: 'absolute', top: 0, right: 0, background: 'var(--danger-color)', color: 'white', fontSize: '0.65rem', padding: '0.15rem 0.35rem', borderRadius: '999px', fontWeight: 'bold' }}>
-                  {pendingRequestsCount}
-                </span>
-              )}
-            </button>
-            {showNotifications && (
-              <div className={styles.dropdownContainer}>
-                <NotificationsPanel />
-              </div>
-            )}
+            <NotificationCenter />
           </div>
           
           <div className={styles.iconWrapper}>
             <button 
               className={styles.profileBtn}
-              onClick={() => { setShowProfileMenu(!showProfileMenu); setShowNotifications(false); }}
+              onClick={() => { setShowProfileMenu(!showProfileMenu); }}
             >
               <Avatar src={user?.profilePicture} name={user?.name || user?.username} size="sm" />
             </button>

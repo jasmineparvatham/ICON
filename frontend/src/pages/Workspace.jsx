@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { io } from 'socket.io-client';
-import { FiMessageSquare, FiFileText, FiUpload, FiUsers, FiActivity, FiArrowLeft, FiLock, FiGlobe, FiLayout, FiCheckSquare } from 'react-icons/fi';
+import { FiMessageSquare, FiFileText, FiUpload, FiUsers, FiActivity, FiArrowLeft, FiLock, FiGlobe, FiLayout, FiCheckSquare, FiMessageCircle } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import styles from './Workspace.module.css';
 
@@ -10,6 +10,7 @@ import OverviewTab from '../components/workspace/OverviewTab';
 import DocumentManager from '../components/workspace/docs/DocumentManager';
 import FileManager from '../components/workspace/files/FileManager';
 import ChatTab from '../components/workspace/ChatTab';
+import DiscussionsTab from '../components/workspace/DiscussionsTab';
 import MembersTab from '../components/workspace/MembersTab';
 import ActivityTab from '../components/workspace/ActivityTab';
 import TaskBoard from '../components/workspace/tasks/TaskBoard';
@@ -201,6 +202,9 @@ const Workspace = () => {
             <button className={`${styles.navTab} ${activeTab === 'chat' ? styles.activeTab : ''}`} onClick={() => setActiveTab('chat')}>
               <FiMessageSquare /> Chat
             </button>
+            <button className={`${styles.navTab} ${activeTab === 'discussions' ? styles.activeTab : ''}`} onClick={() => setActiveTab('discussions')}>
+              <FiMessageCircle /> Discussions
+            </button>
             <button className={`${styles.navTab} ${activeTab === 'members' ? styles.activeTab : ''}`} onClick={() => setActiveTab('members')}>
               <FiUsers /> Members
             </button>
@@ -238,6 +242,9 @@ const Workspace = () => {
           )}
           {activeTab === 'chat' && (
             <ChatTab messages={messages} newMessage={newMessage} setNewMessage={setNewMessage} sendMessage={sendMessage} messagesEndRef={messagesEndRef} currentUser={user} />
+          )}
+          {activeTab === 'discussions' && (
+            <DiscussionsTab project={project} currentUser={user} userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} />
           )}
           {activeTab === 'members' && (
             <MembersTab project={project} />

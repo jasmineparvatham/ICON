@@ -134,7 +134,7 @@ const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <h3 style={{ margin: 0, color: 'var(--text-primary)', fontSize: '1.1rem', paddingRight: '3rem' }}>
-                  {doc.title} {doc.isLegacy && <span style={{ fontSize: '0.7rem', color: 'var(--warning-color)', border: '1px solid var(--warning-color)', padding: '2px 4px', borderRadius: '4px', marginLeft: '0.5rem' }}>Legacy</span>}
+                  {doc.title}
                 </h3>
                 {canEdit && (
                   <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', display: 'flex', gap: '0.5rem' }}>
@@ -161,9 +161,9 @@ const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
                 {doc.content || <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>Empty document...</span>}
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                <Avatar src={doc.createdBy?.profilePicture} name={doc.createdBy?.name || doc.createdBy?.username} size="xs" />
-                <span>By {doc.createdBy?.name || doc.createdBy?.username}</span>
-                <span style={{ marginLeft: 'auto' }}>{new Date(doc.updatedAt || doc.createdAt).toLocaleDateString()}</span>
+                <Avatar src={doc.createdBy?.profilePicture} name={doc.createdBy?.name || doc.createdBy?.username || 'Unknown'} size="xs" />
+                <span>By {doc.createdBy?.name || doc.createdBy?.username || 'Unknown'}</span>
+                <span style={{ marginLeft: 'auto' }}>{new Date(doc.updatedAt || doc.createdAt || Date.now()).toLocaleDateString()}</span>
               </div>
             </div>
           ))}

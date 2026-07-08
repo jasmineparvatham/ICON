@@ -2,12 +2,26 @@ import { FiMessageSquare, FiSend } from 'react-icons/fi';
 import Avatar from '../ui/Avatar';
 import Button from '../ui/Button';
 
-const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEndRef, currentUser }) => {
+const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEndRef, currentUser, onlineUsers = [], typingUser = null }) => {
+  const renderMessage = (content) => {
+    if (!content) return null;
+    const parts = content.split(/(@\w+)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('@')) {
+        return <span key={i} style={{ color: 'var(--accent-color)', fontWeight: 'bold' }}>{part}</span>;
+      }
+      return part;
+    });
+  };
+
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '600px', maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
       <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
         <FiMessageSquare style={{ color: 'var(--primary-color)', fontSize: '1.25rem' }} />
-        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Project Chat</h2>
+        <div>
+          <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Project Chat</h2>
+          <span style={{ fontSize: '0.8rem', color: 'var(--success-color)' }}>{onlineUsers.length} online</span>
+        </div>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', backgroundColor: 'var(--bg-dark)' }}>
@@ -39,12 +53,17 @@ const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEnd
                     boxShadow: '0 2px 5px rgba(0,0,0,0.1)',
                     lineHeight: '1.5'
                   }}>
-                    {msg.content}
+                    {renderMessage(msg.content)}
                   </div>
                 </div>
               </div>
             );
           })
+        )}
+        {typingUser && (
+          <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic', paddingLeft: '3.5rem' }}>
+            {typingUser} is typing...
+          </div>
         )}
         <div ref={messagesEndRef} />
       </div>

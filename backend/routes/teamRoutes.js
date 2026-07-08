@@ -4,14 +4,15 @@ const { protect } = require('../middleware/auth');
 const { isTeamAdmin, isTeamOwner } = require('../middleware/teamAuth');
 const { 
   createTeam, getMyTeams, getTeamByUsername, searchTeams,
-  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam
+  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam, getTeamInsights
 } = require('../controllers/teamController');
 
 // Basic CRUD
 router.post('/', protect, createTeam);
 router.get('/my-teams', protect, getMyTeams);
 router.get('/search', protect, searchTeams);
-router.get('/:username', protect, getTeamByUsername);
+router.route('/:username').get(protect, getTeamByUsername);
+router.route('/:username/insights').get(protect, getTeamInsights);
 
 // Protected Team Management
 router.put('/:id', protect, isTeamAdmin, updateTeam);

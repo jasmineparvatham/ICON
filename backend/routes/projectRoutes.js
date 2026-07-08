@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities } = require('../controllers/projectController');
+const { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities, getProjectOverview } = require('../controllers/projectController');
 const { protect } = require('../middleware/auth');
 const { checkRole } = require('../middleware/rbac');
 
@@ -20,8 +20,8 @@ router.route('/:projectId/members')
 
 const { createTask, getProjectTasks } = require('../controllers/taskController');
 
-router.route('/:projectId/activities')
-  .get(protect, getProjectActivities);
+router.route('/:projectId/activities').get(protect, getProjectActivities);
+router.route('/:projectId/overview').get(protect, getProjectOverview);
 
 router.route('/:projectId/tasks')
   .post(protect, checkRole(['Admin', 'Lead']), createTask)
@@ -32,5 +32,8 @@ router.use('/:projectId/documents', documentRoutes);
 
 const fileRoutes = require('./fileRoutes');
 router.use('/:projectId/files', fileRoutes);
+
+const commentRoutes = require('./commentRoutes');
+router.use('/:projectId/comments', commentRoutes);
 
 module.exports = router;

@@ -1,6 +1,8 @@
 const Workspace = require('../models/Workspace');
 const Project = require('../models/Project');
 const Activity = require('../models/Activity');
+const fs = require('fs');
+const path = require('path');
 
 const getWorkspaceByProjectId = async (req, res) => {
   try {
@@ -37,7 +39,27 @@ const getWorkspaceByProjectId = async (req, res) => {
         .populate('resources.uploadedBy', 'username name profilePicture');
     }
     
-    res.json(workspace);
+    let workspaceObj = workspace.toObject();
+    
+    // Dynamically calculate size for legacy resources from disk
+    if (workspaceObj.resources && workspaceObj.resources.length > 0) {
+      workspaceObj.resources = workspaceObj.resources.map(res => {
+        let size = 0;
+        try {
+          if (res.url && res.url.startsWith('/uploads/')) {
+            const filePath = path.join(__dirname, '..', res.url);
+            if (fs.existsSync(filePath)) {
+              size = fs.statSync(filePath).size;
+            }
+          }
+        } catch (e) {
+          // Ignore
+        }
+        return { ...res, size };
+      });
+    }
+    
+    res.json(workspaceObj);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

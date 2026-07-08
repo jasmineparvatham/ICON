@@ -1,6 +1,7 @@
 const Task = require('../models/Task');
 const Activity = require('../models/Activity');
 const Project = require('../models/Project');
+const Notification = require('../models/Notification');
 
 const createTask = async (req, res) => {
   const { title, description, assignedTo, priority, deadline } = req.body;
@@ -28,12 +29,18 @@ const createTask = async (req, res) => {
       metadata: { title }
     });
 
-    if (assignedTo) {
+    if (assignedTo && assignedTo.toString() !== req.user._id.toString()) {
       await Activity.create({
         project: projectId,
         user: req.user._id,
         action: `assigned task`,
         metadata: { title, assignedTo }
+      });
+      await Notification.create({
+        user: assignedTo,
+        content: `${req.user.name} assigned you to task: ${title}`,
+        type: 'Task',
+        relatedId: task._id
       });
     }
 
@@ -105,6 +112,15 @@ const updateTask = async (req, res) => {
         action: `moved task to ${status}`,
         metadata: { title: task.title }
       });
+
+      if (status === 'Completed' && task.createdBy.toString() !== req.user._id.toString()) {
+        await Notification.create({
+          user: task.createdBy,
+          content: `${req.user.name} completed task: ${task.title}`,
+          type: 'Task',
+          relatedId: task._id
+        });
+      }
     }
 
     res.json(task);

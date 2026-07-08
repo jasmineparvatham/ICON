@@ -2,6 +2,8 @@ const Team = require('../models/Team');
 const User = require('../models/User');
 const Request = require('../models/Request');
 const Project = require('../models/Project');
+const Task = require('../models/Task');
+const Activity = require('../models/Activity');
 
 const createTeam = async (req, res) => {
   try {
@@ -245,7 +247,53 @@ const requestToJoinTeam = async (req, res) => {
   }
 };
 
+const getTeamInsights = async (req, res) => {
+  try {
+    const team = await Team.findOne({ username: req.params.username.toLowerCase() });
+    if (!team) return res.status(404).json({ message: 'Team not found' });
+
+    // Active projects (projects that exist)
+    const activeProjects = await Project.countDocuments({ team: team._id });
+    
+    // Tasks completed
+    const projects = await Project.find({ team: team._id }).select('_id');
+    const projectIds = projects.map(p => p._id);
+    
+    const completedTasks = await Task.countDocuments({ project: { $in: projectIds }, status: 'Completed' });
+    const totalTasks = await Task.countDocuments({ project: { $in: projectIds } });
+
+    // Leaderboard logic: count tasks completed by each user
+    const completedTasksList = await Task.find({ project: { $in: projectIds }, status: 'Completed' }).populate('assignedTo', 'username name profilePicture');
+    const leaderboardMap = {};
+    
+    completedTasksList.forEach(task => {
+      if (task.assignedTo) {
+        const userId = task.assignedTo._id.toString();
+        if (!leaderboardMap[userId]) {
+          leaderboardMap[userId] = {
+            user: task.assignedTo,
+            completedCount: 0
+          };
+        }
+        leaderboardMap[userId].completedCount++;
+      }
+    });
+
+    const leaderboard = Object.values(leaderboardMap).sort((a, b) => b.completedCount - a.completedCount).slice(0, 5);
+
+    res.json({
+      activeProjects,
+      totalProjects: team.projects.length,
+      completedTasks,
+      totalTasks,
+      leaderboard
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
   createTeam, getMyTeams, getTeamByUsername, searchTeams,
-  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam
+  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam, getTeamInsights
 };

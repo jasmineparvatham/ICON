@@ -12,7 +12,7 @@ const NotificationSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['Message', 'Invite', 'Collab', 'Update', 'System'],
+    enum: ['Message', 'Invite', 'Collab', 'Update', 'System', 'Task', 'Document', 'File', 'Mention'],
     default: 'System'
   },
   relatedId: {

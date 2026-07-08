@@ -19,6 +19,7 @@ const TeamProfile = () => {
   const navigate = useNavigate();
   
   const [team, setTeam] = useState(null);
+  const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [outgoingRequests, setOutgoingRequests] = useState([]);
@@ -43,14 +44,17 @@ const TeamProfile = () => {
       try {
         const results = await Promise.allSettled([
           axios.get(`/api/teams/${username}`),
+          axios.get(`/api/teams/${username}/insights`),
           user ? axios.get('/api/requests/outgoing') : Promise.resolve({ data: [] })
         ]);
         
         const teamResult = results[0];
-        const reqResult = results[1];
+        const insightsResult = results[1];
+        const reqResult = results[2];
 
         if (teamResult.status === 'fulfilled') {
           setTeam(teamResult.value.data);
+          if (insightsResult.status === 'fulfilled') setInsights(insightsResult.value.data);
           setError('');
         } else {
           setError(teamResult.reason.response?.data?.message || 'Team not found');
@@ -249,10 +253,43 @@ const TeamProfile = () => {
       </div>
       
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-        <StatCard icon={<FiUsers />} value={team.members.length} label="Members" color="var(--primary-color)" />
-        <StatCard icon={<FiFolder />} value={team.projects.length} label="Projects" color="var(--success-color)" />
-      </div>
+      {insights && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+          <StatCard icon={<FiUsers />} value={team.members.length} label="Members" color="var(--primary-color)" />
+          <StatCard icon={<FiFolder />} value={insights.totalProjects} label="Total Projects" color="var(--success-color)" />
+          <StatCard icon={<FiSettings />} value={insights.completedTasks} label="Completed Tasks" color="var(--accent-color)" />
+        </div>
+      )}
+
+      {/* Leaderboard */}
+      {insights && insights.leaderboard && (
+        <div className="card" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+          <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>Top Contributors</h2>
+          {insights.leaderboard.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {insights.leaderboard.map((lb, index) => (
+                <div key={lb.user._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ fontWeight: 'bold', color: 'var(--primary-color)', fontSize: '1.2rem', width: '20px' }}>#{index + 1}</div>
+                    <Avatar src={lb.user.profilePicture} name={lb.user.name || lb.user.username} size="sm" />
+                    <div>
+                      <div style={{ fontWeight: '600' }}>{lb.user.name || lb.user.username}</div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>@{lb.user.username}</div>
+                    </div>
+                  </div>
+                  <div style={{ fontWeight: 'bold', color: 'var(--success-color)' }}>
+                    {lb.completedCount} Tasks
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', backgroundColor: 'var(--bg-dark)', borderRadius: '8px' }}>
+              No tasks completed yet. Complete tasks to see the leaderboard!
+            </div>
+          )}
+        </div>
+      )}
       
       {/* Tabs */}
       <div className={styles.tabs} style={{ marginBottom: '2rem' }}>

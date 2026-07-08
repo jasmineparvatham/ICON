@@ -37,15 +37,33 @@ const ActivityTab = ({ activities }) => {
                     <span style={{ color: 'var(--text-secondary)', marginLeft: '0.5rem' }}>{activity.action}</span>
                   </div>
                   
-                  {activity.metadata?.title && (
+                  {activity.metadata?.title && !activity.action.includes('task') && !activity.action.includes('document') && (
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                      <span style={{ color: 'var(--primary-color)', fontWeight: '500' }}>📄 Item:</span> {activity.metadata.title}
+                    </div>
+                  )}
+
+                  {activity.metadata?.title && activity.action.includes('document') && (
                     <div style={{ marginTop: '0.5rem', padding: '0.75rem 1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                       <span style={{ color: 'var(--primary-color)', fontWeight: '500' }}>📄 Document:</span> {activity.metadata.title}
+                    </div>
+                  )}
+
+                  {activity.metadata?.title && activity.action.includes('task') && (
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
+                      <span style={{ color: 'var(--warning-color)', fontWeight: '500' }}>✅ Task:</span> {activity.metadata.title}
                     </div>
                   )}
                   
                   {activity.metadata?.name && (
                     <div style={{ marginTop: '0.5rem', padding: '0.75rem 1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                       <span style={{ color: 'var(--info-color)', fontWeight: '500' }}>📎 File:</span> {activity.metadata.name}
+                    </div>
+                  )}
+
+                  {activity.metadata?.content && activity.action.includes('discussion') && (
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem 1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)', color: 'var(--text-primary)', fontSize: '0.9rem', fontStyle: 'italic' }}>
+                      "{activity.metadata.content}..."
                     </div>
                   )}
                   

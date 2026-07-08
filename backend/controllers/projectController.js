@@ -1,4 +1,7 @@
 const Project = require('../models/Project');
+const Task = require('../models/Task');
+const Document = require('../models/Document');
+const File = require('../models/File');
 const Workspace = require('../models/Workspace');
 const Activity = require('../models/Activity');
 
@@ -161,4 +164,25 @@ const getProjectActivities = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities };
+const getProjectOverview = async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const totalTasks = await Task.countDocuments({ project: projectId });
+    const completedTasks = await Task.countDocuments({ project: projectId, status: 'Completed' });
+    const documentCount = await Document.countDocuments({ project: projectId });
+    const fileCount = await File.countDocuments({ project: projectId });
+    const memberCount = await Project.findById(projectId).then(p => p.members.length);
+
+    res.json({
+      totalTasks,
+      completedTasks,
+      documentCount,
+      fileCount,
+      memberCount
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities, getProjectOverview };

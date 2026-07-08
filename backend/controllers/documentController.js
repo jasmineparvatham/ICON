@@ -1,6 +1,7 @@
 const Document = require('../models/Document');
 const Project = require('../models/Project');
 const Activity = require('../models/Activity');
+const Notification = require('../models/Notification');
 
 const createDocument = async (req, res) => {
   const { title, content, visibility } = req.body;
@@ -21,6 +22,32 @@ const createDocument = async (req, res) => {
       action: 'created documentation',
       metadata: { title }
     });
+
+    // Notify all members
+    const project = await Project.findById(req.params.projectId);
+    if (project) {
+      const notifications = project.members
+        .filter(m => m.user.toString() !== req.user._id.toString())
+        .map(m => ({
+          user: m.user,
+          content: `${req.user.name} created a new document: ${title}`,
+          type: 'Document',
+          relatedId: document._id
+        }));
+      
+      if (project.creator.toString() !== req.user._id.toString()) {
+        notifications.push({
+          user: project.creator,
+          content: `${req.user.name} created a new document: ${title}`,
+          type: 'Document',
+          relatedId: document._id
+        });
+      }
+      
+      if (notifications.length > 0) {
+        await Notification.insertMany(notifications);
+      }
+    }
 
     res.status(201).json(document);
   } catch (error) {

@@ -19,7 +19,11 @@ const MessageSchema = new mongoose.Schema({
   content: {
     type: String,
     required: true
-  }
+  },
+  readBy: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('Message', MessageSchema);

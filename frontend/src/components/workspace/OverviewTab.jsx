@@ -1,10 +1,22 @@
-import { FiFileText, FiUpload, FiMessageSquare, FiUsers, FiActivity, FiStar } from 'react-icons/fi';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { FiFileText, FiUpload, FiMessageSquare, FiUsers, FiActivity, FiStar, FiPieChart } from 'react-icons/fi';
 import Button from '../ui/Button';
 import Avatar from '../ui/Avatar';
 import Badge from '../ui/Badge';
 import EmptyState from '../ui/EmptyState';
 
 const OverviewTab = ({ project, activities, setActiveTab }) => {
+  const [metrics, setMetrics] = useState(null);
+
+  useEffect(() => {
+    if (project && project._id) {
+      axios.get(`/api/projects/${project._id}/overview`)
+        .then(res => setMetrics(res.data))
+        .catch(err => console.error(err));
+    }
+  }, [project]);
+
   if (!project) return null;
 
   return (
@@ -29,6 +41,50 @@ const OverviewTab = ({ project, activities, setActiveTab }) => {
               </div>
             )}
           </div>
+
+          {metrics && (
+            <div className="card" style={{ padding: '2rem' }}>
+              <h2 style={{ margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <FiPieChart style={{ color: 'var(--accent-color)' }} /> Project Intelligence
+              </h2>
+              
+              <div style={{ marginBottom: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>Task Progress</span>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 'bold' }}>
+                    {metrics.totalTasks > 0 ? Math.round((metrics.completedTasks / metrics.totalTasks) * 100) : 0}%
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '10px', backgroundColor: 'var(--bg-dark)', borderRadius: '5px', overflow: 'hidden' }}>
+                  <div style={{ 
+                    width: `${metrics.totalTasks > 0 ? (metrics.completedTasks / metrics.totalTasks) * 100 : 0}%`, 
+                    height: '100%', 
+                    backgroundColor: 'var(--success-color)',
+                    transition: 'width 0.3s ease'
+                  }}></div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--primary-color)' }}>{metrics.completedTasks}/{metrics.totalTasks}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Tasks Completed</div>
+                </div>
+                <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--accent-color)' }}>{metrics.documentCount}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Documents</div>
+                </div>
+                <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--warning-color)' }}>{metrics.fileCount}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Files</div>
+                </div>
+                <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success-color)' }}>{metrics.memberCount}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Members</div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="card" style={{ padding: '2rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>

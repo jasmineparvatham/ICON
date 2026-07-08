@@ -207,7 +207,7 @@ const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUp
                       </div>
                       <div>
                         <div style={{ color: 'var(--text-primary)', fontWeight: '500' }}>
-                          {file.originalName} {file.isLegacy && <span style={{ fontSize: '0.7rem', color: 'var(--warning-color)', border: '1px solid var(--warning-color)', padding: '2px 4px', borderRadius: '4px', marginLeft: '0.5rem' }}>Legacy</span>}
+                          {file.originalName}
                         </div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{file.type || 'Unknown type'}</div>
                       </div>
@@ -217,12 +217,12 @@ const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUp
                   <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{formatSize(file.size)}</td>
                   <td style={{ padding: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <Avatar src={file.uploadedBy?.profilePicture} name={file.uploadedBy?.name || file.uploadedBy?.username} size="xs" />
-                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{file.uploadedBy?.name || file.uploadedBy?.username}</span>
+                      <Avatar src={file.uploadedBy?.profilePicture} name={file.uploadedBy?.name || file.uploadedBy?.username || 'Unknown'} size="xs" />
+                      <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{file.uploadedBy?.name || file.uploadedBy?.username || 'Unknown'}</span>
                     </div>
                   </td>
                   <td style={{ padding: '1rem', color: 'var(--text-secondary)' }}>
-                    {new Date(file.createdAt).toLocaleDateString()}
+                    {new Date(file.createdAt || Date.now()).toLocaleDateString()}
                   </td>
                   <td style={{ padding: '1rem', textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
