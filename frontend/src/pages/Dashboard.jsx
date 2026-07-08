@@ -9,7 +9,9 @@ import StatCard from '../components/ui/StatCard';
 import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
+import MyTasksModal from '../components/dashboard/MyTasksModal';
 import styles from './Dashboard.module.css';
+import { createPortal } from 'react-dom';
 
 const Dashboard = () => {
   const { user, setUser } = useContext(AuthContext);
@@ -17,8 +19,10 @@ const Dashboard = () => {
   const [projects, setProjects] = useState([]);
   const [teams, setTeams] = useState([]);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+  const [taskStats, setTaskStats] = useState({ activeTasks: 0, pendingTasks: 0, completedTasks: 0 });
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
+  const [showTasksModal, setShowTasksModal] = useState(null);
 
   const showToast = (message) => {
     setToast(message);
@@ -28,14 +32,16 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const [projectsRes, teamsRes, requestsRes] = await Promise.all([
+        const [projectsRes, teamsRes, requestsRes, statsRes] = await Promise.all([
           axios.get('/api/projects'),
           axios.get('/api/teams/my-teams'),
-          axios.get('/api/requests')
+          axios.get('/api/requests'),
+          axios.get('/api/users/me/tasks/stats').catch(() => ({ data: { activeTasks: 0, pendingTasks: 0, completedTasks: 0 } }))
         ]);
         setProjects(projectsRes.data);
         setTeams(teamsRes.data);
         setPendingRequestsCount(requestsRes.data.length);
+        setTaskStats(statsRes.data);
       } catch (error) {
         console.error('Error fetching projects', error);
       } finally {
@@ -132,9 +138,33 @@ const Dashboard = () => {
           icon={<FiActivity />} 
           label="Pending Invitations" 
           value={pendingRequestsCount} 
-          trend="+1 this week" 
+        />
+        <StatCard 
+          icon={<FiFileText />} 
+          label="Pending Tasks" 
+          value={taskStats.pendingTasks || 0} 
+          color="var(--warning-color)"
+          onClick={() => setShowTasksModal('Pending')}
+        />
+        <StatCard 
+          icon={<FiFileText />} 
+          label="Completed Tasks" 
+          value={taskStats.completedTasks || 0} 
+          color="var(--success-color)"
+          onClick={() => setShowTasksModal('Completed')}
         />
       </div>
+
+      {showTasksModal && createPortal(
+        <MyTasksModal type={showTasksModal} onClose={() => {
+          setShowTasksModal(null);
+          // Refresh stats
+          axios.get('/api/users/me/tasks/stats')
+            .then(res => setTaskStats(res.data))
+            .catch(err => console.error(err));
+        }} />,
+        document.body
+      )}
 
       <div className={styles.contentLayout}>
         <div className={styles.mainColumn}>

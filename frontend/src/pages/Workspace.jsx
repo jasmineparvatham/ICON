@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { io } from 'socket.io-client';
-import { FiMessageSquare, FiFileText, FiUpload, FiUsers, FiActivity, FiArrowLeft, FiLock, FiGlobe, FiLayout } from 'react-icons/fi';
+import { FiMessageSquare, FiFileText, FiUpload, FiUsers, FiActivity, FiArrowLeft, FiLock, FiGlobe, FiLayout, FiCheckSquare } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import styles from './Workspace.module.css';
 
@@ -12,6 +12,7 @@ import FilesTab from '../components/workspace/FilesTab';
 import ChatTab from '../components/workspace/ChatTab';
 import MembersTab from '../components/workspace/MembersTab';
 import ActivityTab from '../components/workspace/ActivityTab';
+import TaskBoard from '../components/workspace/tasks/TaskBoard';
 
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -206,6 +207,9 @@ const Workspace = () => {
             <button className={`${styles.navTab} ${activeTab === 'activity' ? styles.activeTab : ''}`} onClick={() => setActiveTab('activity')}>
               <FiActivity /> Activity
             </button>
+            <button className={`${styles.navTab} ${activeTab === 'tasks' ? styles.activeTab : ''}`} onClick={() => setActiveTab('tasks')}>
+              <FiCheckSquare /> Tasks
+            </button>
           </div>
         </div>
       </div>
@@ -230,6 +234,12 @@ const Workspace = () => {
           )}
           {activeTab === 'activity' && (
             <ActivityTab activities={activities} />
+          )}
+          {activeTab === 'tasks' && (
+            <TaskBoard 
+              project={project} 
+              userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} 
+            />
           )}
         </div>
       </div>

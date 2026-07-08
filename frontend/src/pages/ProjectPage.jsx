@@ -12,6 +12,7 @@ const ProjectPage = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [projectTasks, setProjectTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   
   // Settings Modal State
@@ -29,8 +30,12 @@ const ProjectPage = () => {
 
   const fetchProject = async () => {
     try {
-      const projectRes = await axios.get(`/api/projects/${id}`);
+      const [projectRes, tasksRes] = await Promise.all([
+        axios.get(`/api/projects/${id}`),
+        axios.get(`/api/projects/${id}/tasks`).catch(() => ({ data: [] }))
+      ]);
       setProject(projectRes.data);
+      setProjectTasks(tasksRes.data);
       
       setSettingsForm({
         name: projectRes.data.name,
@@ -226,7 +231,9 @@ const ProjectPage = () => {
               <h2 style={{ margin: 0 }}>Request to Join {project.name}</h2>
               <button className="btn btn-secondary" onClick={() => setShowJoinModal(false)} disabled={sendingJoin} style={{ padding: '0.5rem' }}><FiX /></button>
             </div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{project.domain}</p>
+            
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', marginTop: '1.5rem' }}>
               Send a request to the project owner. Introduce yourself and explain why you'd be a good fit!
             </p>
             <form onSubmit={handleRequestToJoin}>
@@ -302,6 +309,29 @@ const ProjectPage = () => {
         </div>
         
         <div className={styles.sideColumn}>
+          <div className="card" style={{ marginBottom: '1.5rem' }}>
+            <h2 className={styles.sectionTitle}>Project Progress</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+              <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', fontWeight: '500' }}>Completed</span>
+              <span style={{ fontSize: '0.9rem', color: 'var(--primary-color)', fontWeight: '600' }}>
+                {projectTasks.length > 0 
+                  ? `${Math.round((projectTasks.filter(t => t.status === 'Completed').length / projectTasks.length) * 100)}%` 
+                  : '0%'}
+              </span>
+            </div>
+            <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--bg-tertiary)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ 
+                height: '100%', 
+                backgroundColor: 'var(--primary-color)', 
+                width: projectTasks.length > 0 ? `${(projectTasks.filter(t => t.status === 'Completed').length / projectTasks.length) * 100}%` : '0%',
+                transition: 'width 0.3s ease'
+              }}></div>
+            </div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.5rem', textAlign: 'right' }}>
+              {projectTasks.filter(t => t.status === 'Completed').length} / {projectTasks.length} Tasks Completed
+            </div>
+          </div>
+
           <div className="card">
             <h2 className={styles.sectionTitle}>
               <FiUsers /> Members ({project.members.length})

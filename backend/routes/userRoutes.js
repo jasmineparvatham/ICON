@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { searchUsers, getUserById, getUserByUsername, pinProject, unpinProject } = require('../controllers/userController');
+const { searchUsers, getUserById, getUserByUsername, pinProject, unpinProject, getUserTaskStats, getUserTasks } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
+
+router.route('/me/tasks/stats').get(protect, getUserTaskStats);
+router.route('/me/tasks').get(protect, getUserTasks);
 
 router.route('/').get(protect, searchUsers);
 router.route('/profile/:username').get(protect, getUserByUsername);

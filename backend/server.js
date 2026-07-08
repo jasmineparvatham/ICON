@@ -13,6 +13,7 @@ const userRoutes = require('./routes/userRoutes');
 const teamRoutes = require('./routes/teamRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const requestRoutes = require('./routes/requestRoutes');
+const taskRoutes = require('./routes/taskRoutes');
 const path = require('path');
 
 // Load env vars
@@ -49,6 +50,7 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/projects/:projectId/workspace', workspaceRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/requests', requestRoutes);
+app.use('/api/tasks', taskRoutes);
 
 // Basic Route
 app.get('/', (req, res) => {

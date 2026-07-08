@@ -18,7 +18,13 @@ router.route('/:projectId')
 router.route('/:projectId/members')
   .post(protect, checkRole(['Admin', 'Lead']), addMember);
 
+const { createTask, getProjectTasks } = require('../controllers/taskController');
+
 router.route('/:projectId/activities')
   .get(protect, getProjectActivities);
+
+router.route('/:projectId/tasks')
+  .post(protect, checkRole(['Admin', 'Lead']), createTask)
+  .get(protect, getProjectTasks);
 
 module.exports = router;

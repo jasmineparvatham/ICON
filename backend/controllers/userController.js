@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Task = require('../models/Task');
 
 const searchUsers = async (req, res) => {
   const keyword = req.query.search ? {
@@ -74,4 +75,27 @@ const unpinProject = async (req, res) => {
   }
 };
 
-module.exports = { searchUsers, getUserById, getUserByUsername, pinProject, unpinProject };
+const getUserTaskStats = async (req, res) => {
+  try {
+    const activeTasks = await Task.countDocuments({ assignedTo: req.user._id, status: { $ne: 'Completed' } });
+    const pendingTasks = await Task.countDocuments({ assignedTo: req.user._id, status: 'Todo' });
+    const completedTasks = await Task.countDocuments({ assignedTo: req.user._id, status: 'Completed' });
+    
+    res.json({ activeTasks, pendingTasks, completedTasks });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+const getUserTasks = async (req, res) => {
+  try {
+    const tasks = await Task.find({ assignedTo: req.user._id })
+      .populate('project', 'name')
+      .populate('createdBy', 'username name profilePicture')
+      .sort({ createdAt: -1 });
+    res.json(tasks);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = { searchUsers, getUserById, getUserByUsername, pinProject, unpinProject, getUserTaskStats, getUserTasks };
