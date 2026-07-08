@@ -7,8 +7,8 @@ import AuthContext from '../context/AuthContext';
 import styles from './Workspace.module.css';
 
 import OverviewTab from '../components/workspace/OverviewTab';
-import DocumentationTab from '../components/workspace/DocumentationTab';
-import FilesTab from '../components/workspace/FilesTab';
+import DocumentManager from '../components/workspace/docs/DocumentManager';
+import FileManager from '../components/workspace/files/FileManager';
 import ChatTab from '../components/workspace/ChatTab';
 import MembersTab from '../components/workspace/MembersTab';
 import ActivityTab from '../components/workspace/ActivityTab';
@@ -221,10 +221,20 @@ const Workspace = () => {
             <OverviewTab project={project} activities={activities} setActiveTab={setActiveTab} />
           )}
           {activeTab === 'documentation' && (
-            <DocumentationTab notes={workspace.notes} onAddNote={handleAddNote} onUpdateNote={handleUpdateNote} />
+            <DocumentManager 
+              project={project} 
+              legacyNotes={workspace.notes} 
+              userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'}
+              currentUser={user}
+            />
           )}
           {activeTab === 'files' && (
-            <FilesTab resources={workspace.resources} onFileUpload={handleFileUpload} uploading={uploading} />
+            <FileManager 
+              project={project} 
+              legacyResources={workspace.resources} 
+              userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'}
+              uploading={uploading}
+            />
           )}
           {activeTab === 'chat' && (
             <ChatTab messages={messages} newMessage={newMessage} setNewMessage={setNewMessage} sendMessage={sendMessage} messagesEndRef={messagesEndRef} currentUser={user} />

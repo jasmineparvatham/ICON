@@ -27,4 +27,10 @@ router.route('/:projectId/tasks')
   .post(protect, checkRole(['Admin', 'Lead']), createTask)
   .get(protect, getProjectTasks);
 
+const documentRoutes = require('./documentRoutes');
+router.use('/:projectId/documents', documentRoutes);
+
+const fileRoutes = require('./fileRoutes');
+router.use('/:projectId/files', fileRoutes);
+
 module.exports = router;

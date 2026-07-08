@@ -3,6 +3,7 @@
   --bg-primary: #0a0f1a;
   --bg-secondary: #121927;
   --bg-tertiary: #1e293b;
+  --bg-dark: #0f172a;
   
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
@@ -79,6 +80,11 @@ button {
 
 input, textarea, select {
   font-family: inherit;
+}
+
+select option {
+  background-color: var(--bg-dark);
+  color: var(--text-primary);
 }
 
 /* Custom Scrollbar */
