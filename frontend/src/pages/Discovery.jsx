@@ -20,7 +20,7 @@ const Discovery = () => {
       setLoading(true);
       try {
         // Fetch projects - only public projects for discovery
-        const { data: projData } = await axios.get('http://localhost:5000/api/projects?discover=true');
+        const { data: projData } = await axios.get('/api/projects?discover=true');
         
         // Filter public projects that match query
         const filteredProjects = projData.filter(p => {
@@ -36,7 +36,7 @@ const Discovery = () => {
         setProjects(filteredProjects);
 
         // Fetch users
-        const { data: userData } = await axios.get(`http://localhost:5000/api/users?search=${query}`);
+        const { data: userData } = await axios.get(`/api/users?search=${query}`);
         setUsers(userData);
       } catch (error) {
         console.error('Error fetching discovery results', error);

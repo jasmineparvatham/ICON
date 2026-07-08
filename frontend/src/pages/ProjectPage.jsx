@@ -23,7 +23,7 @@ const ProjectPage = () => {
 
   const fetchProject = async () => {
     try {
-        const { data } = await axios.get(`http://localhost:5000/api/projects/${id}`);
+        const { data } = await axios.get(`/api/projects/${id}`);
       setProject(data);
       setSettingsForm({
         name: data.name,
@@ -57,7 +57,7 @@ const ProjectPage = () => {
         ...settingsForm,
         tags: settingsForm.tags.split(',').map(tag => tag.trim()).filter(Boolean)
       };
-      await axios.put(`http://localhost:5000/api/projects/${id}`, submitData);
+      await axios.put(`/api/projects/${id}`, submitData);
       setShowSettings(false);
       fetchProject(); // Reload project data
     } catch (error) {
@@ -68,7 +68,7 @@ const ProjectPage = () => {
 
   const handleRequestToJoin = async () => {
     try {
-      await axios.post('http://localhost:5000/api/requests/join', { projectId: id });
+      await axios.post('/api/requests/join', { projectId: id });
       alert('Join request sent!');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send request');
@@ -78,7 +78,7 @@ const ProjectPage = () => {
   const searchUsersForInvite = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await axios.get(`http://localhost:5000/api/users?search=${searchQuery}`);
+      const { data } = await axios.get(`/api/users?search=${searchQuery}`);
       setSearchResults(data);
     } catch (error) {
       console.error('Error searching users', error);
@@ -87,7 +87,7 @@ const ProjectPage = () => {
 
   const sendInvite = async (targetUserId) => {
     try {
-      await axios.post('http://localhost:5000/api/requests/invite', { projectId: id, targetUserId });
+      await axios.post('/api/requests/invite', { projectId: id, targetUserId });
       alert('Invite sent!');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send invite');

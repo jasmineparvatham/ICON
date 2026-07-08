@@ -35,7 +35,7 @@ const Profile = () => {
         interests: formData.interests.split(',').map(s => s.trim()).filter(Boolean)
       };
 
-      const { data } = await axios.put('http://localhost:5000/api/auth/profile', submitData);
+      const { data } = await axios.put('/api/auth/profile', submitData);
       
       setUser(data);
       window.location.reload();

@@ -32,7 +32,7 @@ const CreateProject = () => {
         tags: formData.tags.split(',').map(tag => tag.trim())
       };
       
-      const { data } = await axios.post('http://localhost:5000/api/projects', submitData);
+      const { data } = await axios.post('/api/projects', submitData);
       
       navigate(`/project/${data._id}`);
     } catch (err) {

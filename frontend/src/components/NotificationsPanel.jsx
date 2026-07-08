@@ -10,7 +10,7 @@ const NotificationsPanel = () => {
 
   const fetchRequests = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/requests');
+      const { data } = await axios.get('/api/requests');
       setRequests(data);
     } catch (error) {
       console.error('Error fetching requests', error);
@@ -23,7 +23,7 @@ const NotificationsPanel = () => {
 
   const handleRespond = async (requestId, action) => {
     try {
-      await axios.put(`http://localhost:5000/api/requests/${requestId}`, { status });
+      await axios.put(`/api/requests/${requestId}`, { status });
       fetchRequests(); // Refresh list
     } catch (error) {
       console.error(`Failed to ${action} request`, error);
