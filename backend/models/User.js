@@ -70,6 +70,10 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  pinnedProjects: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Project'
+  }],
   refreshToken: {
     type: String,
     default: ''

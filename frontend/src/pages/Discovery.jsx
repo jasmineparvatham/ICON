@@ -3,11 +3,15 @@ import { useSearchParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { FiUsers, FiFolder, FiSearch } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
+import ProjectCard from '../components/ProjectCard';
+import Avatar from '../components/ui/Avatar';
+import Badge from '../components/ui/Badge';
+import EmptyState from '../components/ui/EmptyState';
 import styles from './Discovery.module.css';
 
 const Discovery = () => {
   const { user } = useContext(AuthContext);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
   
   const [activeTab, setActiveTab] = useState('projects'); // projects, users
@@ -54,6 +58,12 @@ const Discovery = () => {
         <h1>Discovery</h1>
         <p className={styles.subtitle}>Find new projects to collaborate on and people to connect with.</p>
         
+        {query && (
+          <div style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)' }}>
+            Showing results for <strong style={{ color: 'var(--text-primary)' }}>"{query}"</strong>
+          </div>
+        )}
+
         <div className={styles.tabs}>
           <button className={`${styles.tab} ${activeTab === 'projects' ? styles.active : ''}`} onClick={() => setActiveTab('projects')}>
             <FiFolder /> Public Projects
@@ -65,35 +75,50 @@ const Discovery = () => {
       </div>
 
       <div className={styles.resultsArea}>
-        {loading ? <p>Loading results...</p> : (
+        {loading ? <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading results...</div> : (
           <>
             {activeTab === 'projects' && (
               <div className={styles.grid}>
-                {projects.length === 0 ? <p className={styles.empty}>No projects found.</p> : projects.map(p => (
-                  <div key={p._id} className="card">
-                    <h3>{p.name}</h3>
-                    <p className={styles.motto}>{p.motto}</p>
-                    <p className={styles.desc}>{p.description}</p>
-                    <div className={styles.tags}>
-                      {p.tags.map((t, i) => <span key={i} className={styles.tag}>{t}</span>)}
-                    </div>
-                    <Link to={`/project/${p._id}`} className="btn btn-primary" style={{ width: '100%', marginTop: '1rem' }}>View Project</Link>
+                {projects.length === 0 ? (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <EmptyState 
+                      icon={<FiSearch />}
+                      title="No projects found"
+                      description={`We couldn't find any public projects matching your criteria.`}
+                    />
                   </div>
+                ) : projects.map(p => (
+                  <ProjectCard key={p._id} project={p} />
                 ))}
               </div>
             )}
 
             {activeTab === 'users' && (
               <div className={styles.grid}>
-                {users.length === 0 ? <p className={styles.empty}>No users found.</p> : users.map(u => (
-                  <div key={u._id} className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <div className={styles.avatar}>
-                      {u.profilePicture ? <img src={u.profilePicture} alt="P" /> : <FiUsers size={24} />}
-                    </div>
-                    <div>
-                      <h3 style={{ margin: 0 }}>{u.name}</h3>
-                      <p style={{ color: 'var(--primary-color)', fontSize: '0.875rem' }}>@{u.username}</p>
-                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{u.domain}</p>
+                {users.length === 0 ? (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <EmptyState 
+                      icon={<FiSearch />}
+                      title="No users found"
+                      description={`We couldn't find any users matching your criteria.`}
+                    />
+                  </div>
+                ) : users.map(u => (
+                  <div key={u._id} className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.5rem', transition: 'transform 0.2s' }}>
+                    <Avatar src={u.profilePicture} name={u.name || u.username} size="lg" />
+                    <div style={{ flex: 1 }}>
+                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{u.name}</h3>
+                      <p style={{ margin: '0 0 0.75rem 0', color: 'var(--primary-color)', fontSize: '0.9rem', fontWeight: 500 }}>@{u.username}</p>
+                      
+                      {u.motto && <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem', fontStyle: 'italic' }}>"{u.motto}"</p>}
+                      
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {u.domain && <Badge variant="primary">{u.domain}</Badge>}
+                        {u.skills?.slice(0, 2).map((skill, i) => (
+                          <Badge key={i} variant="default">{skill}</Badge>
+                        ))}
+                        {u.skills?.length > 2 && <Badge variant="default">+{u.skills.length - 2}</Badge>}
+                      </div>
                     </div>
                   </div>
                 ))}

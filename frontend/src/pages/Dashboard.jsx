@@ -1,14 +1,26 @@
 import { useState, useEffect, useContext } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { FiPlus, FiFolder, FiUsers } from 'react-icons/fi';
+import { FiPlus, FiFolder, FiUsers, FiSearch, FiFileText, FiClock, FiActivity, FiEdit3 } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
+import ProjectCard from '../components/ProjectCard';
+import StatCard from '../components/ui/StatCard';
+import EmptyState from '../components/ui/EmptyState';
+import Button from '../components/ui/Button';
+import Avatar from '../components/ui/Avatar';
 import styles from './Dashboard.module.css';
 
 const Dashboard = () => {
-  const { user } = useContext(AuthContext);
+  const { user, setUser } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 3000);
+  };
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -24,66 +36,181 @@ const Dashboard = () => {
     if (user) fetchProjects();
   }, [user]);
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 18) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
+  const handleTogglePin = async (projectId) => {
+    try {
+      const isPinned = user.pinnedProjects?.includes(projectId);
+      if (isPinned) {
+        const { data } = await axios.delete(`/api/users/pin/${projectId}`);
+        setUser(data);
+        showToast('Project unpinned');
+      } else {
+        const { data } = await axios.post(`/api/users/pin/${projectId}`);
+        setUser(data);
+        showToast('Project pinned');
+      }
+    } catch (error) {
+      if (error.response?.status === 400) {
+        showToast(error.response.data.message);
+      } else {
+        console.error('Failed to toggle pin', error);
+        showToast('Error updating pin status');
+      }
+    }
+  };
+
+  // Calculate unique collaborators across all projects
+  const collaboratorsCount = projects.reduce((acc, proj) => {
+    return acc + (proj.members?.length || 1);
+  }, 0) - projects.length; // rough estimate minus self
+
+  const pinnedProjectsList = projects.filter(p => user.pinnedProjects?.includes(p._id));
+  const recentProjectsList = projects.filter(p => !user.pinnedProjects?.includes(p._id));
+
   return (
-    <div>
+    <div className={styles.dashboardContainer}>
       <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Welcome back, {user?.name.split(' ')[0]}!</h1>
-          <p className={styles.subtitle}>Here is what's happening with your projects today.</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <h1 className={styles.title}>{getGreeting()}, {user?.name?.split(' ')[0]}!</h1>
+          <p className={styles.subtitle}>Here is what's happening in your workspace today.</p>
         </div>
-        <Link to="/project/new" className="btn btn-primary">
-          <FiPlus /> New Project
-        </Link>
       </div>
 
       <div className={styles.statsGrid}>
-        <div className="card">
-          <div className={styles.statIcon}><FiFolder /></div>
-          <h3>{projects.length}</h3>
-          <p>Active Projects</p>
-        </div>
-        <div className="card">
-          <div className={styles.statIcon} style={{ background: 'var(--success-color)' }}><FiUsers /></div>
-          <h3>0</h3>
-          <p>Team Members</p>
-        </div>
+        <StatCard icon={<FiFolder />} value={projects.length} label="Active Projects" color="var(--primary-color)" />
+        <StatCard icon={<FiUsers />} value={Math.max(0, collaboratorsCount)} label="Collaborators" color="var(--success-color)" />
+        <StatCard icon={<FiActivity />} value="0" label="Pending Invitations" color="var(--warning-color)" />
       </div>
 
-      <h2 className={styles.sectionTitle}>Your Projects</h2>
-      
-      {loading ? (
-        <p>Loading projects...</p>
-      ) : projects.length === 0 ? (
-        <div className={styles.emptyState}>
-          <div className={styles.emptyIcon}><FiFolder /></div>
-          <h3>No projects yet</h3>
-          <p>Create a new project to start collaborating with your team.</p>
-          <Link to="/project/new" className="btn btn-primary"><FiPlus /> Create Project</Link>
-        </div>
-      ) : (
-        <div className={styles.projectGrid}>
-          {projects.map(project => (
-            <div key={project._id} className={`${styles.projectCard} card`}>
-              <div className={styles.projectHeader}>
-                <h3 className={styles.projectName}>{project.name}</h3>
-                <span className={styles.badge}>{project.isPublic ? 'Public' : 'Private'}</span>
+      <div className={styles.contentLayout}>
+        <div className={styles.mainColumn}>
+          
+          {pinnedProjectsList.length > 0 && (
+            <div style={{ marginBottom: '3rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                <h2 className={styles.sectionTitle} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ color: 'var(--warning-color)' }}>⭐</span> Pinned Projects
+                </h2>
               </div>
-              <p className={styles.projectDesc}>{project.description}</p>
-              
-              <div className={styles.tags}>
-                {project.tags?.map((tag, i) => (
-                  <span key={i} className={styles.tag}>{tag}</span>
+              <div className={styles.projectGrid}>
+                {pinnedProjectsList.map(project => (
+                  <ProjectCard 
+                    key={project._id} 
+                    project={project} 
+                    actionText="Open Workspace" 
+                    actionLink={`/project/${project._id}/workspace`} 
+                    showUpdatedTime={true} 
+                    isPinned={true}
+                    onTogglePin={handleTogglePin}
+                  />
                 ))}
               </div>
-              
-              <div className={styles.projectFooter}>
-                <div className={styles.members}>
-                  <FiUsers /> {project.members?.length || 1} Members
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h2 className={styles.sectionTitle}>
+               🕒 {pinnedProjectsList.length > 0 ? 'Recent Projects' : 'Continue Working'}
+            </h2>
+            <Link to="/project/new" style={{ textDecoration: 'none' }}>
+              <Button icon={<FiPlus />} variant="primary">New Project</Button>
+            </Link>
+          </div>
+          
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading projects...</div>
+          ) : projects.length === 0 ? (
+            <EmptyState 
+              icon={<FiFolder />}
+              title="No projects yet"
+              description="Create your first project to start organizing your ideas and collaborating with others."
+              actionText="Create Project"
+              onAction={() => navigate('/project/new')}
+            />
+          ) : recentProjectsList.length === 0 ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No other recent projects.</div>
+          ) : (
+            <div className={styles.projectGrid}>
+              {recentProjectsList.slice(0, 4).map(project => (
+                <ProjectCard 
+                  key={project._id} 
+                  project={project} 
+                  actionText="Open Workspace" 
+                  actionLink={`/project/${project._id}/workspace`} 
+                  showUpdatedTime={true} 
+                  isPinned={false}
+                  onTogglePin={handleTogglePin}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className={styles.sideColumn}>
+          <div className="card" style={{ marginBottom: '1.5rem' }}>
+            <h2 className={styles.sectionTitle} style={{ fontSize: '1.1rem' }}>Quick Actions</h2>
+            <div className={styles.actionList}>
+              <button className={styles.actionItem} onClick={() => navigate('/project/new')}>
+                <div className={styles.actionIcon} style={{ color: 'var(--primary-color)', background: 'rgba(99, 102, 241, 0.1)' }}><FiPlus /></div>
+                <span>Create Project</span>
+              </button>
+              <button className={styles.actionItem} onClick={() => navigate('/discovery')}>
+                <div className={styles.actionIcon} style={{ color: 'var(--success-color)', background: 'rgba(16, 185, 129, 0.1)' }}><FiSearch /></div>
+                <span>Discover Projects</span>
+              </button>
+              <button className={styles.actionItem} onClick={() => navigate('/discovery?q=users')}>
+                <div className={styles.actionIcon} style={{ color: 'var(--warning-color)', background: 'rgba(245, 158, 11, 0.1)' }}><FiUsers /></div>
+                <span>Discover People</span>
+              </button>
+              <button className={styles.actionItem} onClick={() => navigate('/profile')}>
+                <div className={styles.actionIcon} style={{ color: 'var(--text-secondary)', background: 'rgba(255, 255, 255, 0.05)' }}><FiEdit3 /></div>
+                <span>Edit Profile</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="card">
+            <h2 className={styles.sectionTitle} style={{ fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <FiActivity /> Recent Activity
+            </h2>
+            <div className={styles.activityTimeline}>
+              <div className={styles.activityItem}>
+                <div className={styles.activityDot} style={{ background: 'var(--success-color)' }}></div>
+                <div className={styles.activityContent}>
+                  <p>Logged in successfully</p>
+                  <span>Just now</span>
                 </div>
-                <Link to={`/project/${project._id}`} className="btn btn-secondary">Open</Link>
+              </div>
+              {projects.length > 0 && (
+                <div className={styles.activityItem}>
+                  <div className={styles.activityDot} style={{ background: 'var(--primary-color)' }}></div>
+                  <div className={styles.activityContent}>
+                    <p>Viewed <strong>{projects[0]?.name}</strong></p>
+                    <span>Today</span>
+                  </div>
+                </div>
+              )}
+              <div className={styles.activityItem}>
+                <div className={styles.activityDot} style={{ background: 'var(--text-muted)' }}></div>
+                <div className={styles.activityContent}>
+                  <p>Profile updated</p>
+                  <span>Recently</span>
+                </div>
               </div>
             </div>
-          ))}
+          </div>
+        </div>
+      </div>
+      
+      {toast && (
+        <div className={styles.toast}>
+          {toast}
         </div>
       )}
     </div>

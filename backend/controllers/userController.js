@@ -28,4 +28,40 @@ const getUserById = async (req, res) => {
   }
 };
 
-module.exports = { searchUsers, getUserById };
+const pinProject = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    const projectId = req.params.projectId;
+
+    if (user.pinnedProjects.length >= 3 && !user.pinnedProjects.includes(projectId)) {
+      return res.status(400).json({ message: 'You can pin up to 3 projects.' });
+    }
+
+    if (!user.pinnedProjects.includes(projectId)) {
+      user.pinnedProjects.push(projectId);
+      await user.save();
+    }
+
+    const updatedUser = await User.findById(req.user._id).select('-password');
+    res.json(updatedUser);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const unpinProject = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    const projectId = req.params.projectId;
+
+    user.pinnedProjects = user.pinnedProjects.filter(id => id.toString() !== projectId);
+    await user.save();
+
+    const updatedUser = await User.findById(req.user._id).select('-password');
+    res.json(updatedUser);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = { searchUsers, getUserById, pinProject, unpinProject };
