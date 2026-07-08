@@ -34,10 +34,11 @@ const createProject = async (req, res) => {
 
 const getProjects = async (req, res) => {
   try {
-    const { discover } = req.query;
+    const { discover, user } = req.query;
     let query = {};
-    
-    if (discover === 'true') {
+    if (user) {
+      query = { isPublic: true, creator: user };
+    } else if (discover === 'true') {
       query = { isPublic: true };
     } else {
       query = {

@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { getMyRequests, sendJoinRequest, sendInvite, respondToRequest } = require('../controllers/requestController');
+const { getMyRequests, sendJoinRequest, sendInvite, sendCollabRequest, respondToRequest } = require('../controllers/requestController');
 const { protect } = require('../middleware/auth');
 
-router.get('/', protect, getMyRequests);
-router.post('/join', protect, sendJoinRequest);
-router.post('/invite', protect, sendInvite);
+router.route('/').get(protect, getMyRequests);
+router.route('/join').post(protect, sendJoinRequest);
+router.route('/invite').post(protect, sendInvite);
+router.route('/collab').post(protect, sendCollabRequest);
 router.put('/:requestId', protect, respondToRequest);
 
 module.exports = router;

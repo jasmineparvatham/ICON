@@ -4,6 +4,7 @@ import axios from 'axios';
 import { FiPlus, FiFolder, FiUsers, FiSearch, FiFileText, FiClock, FiActivity, FiEdit3 } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import ProjectCard from '../components/ProjectCard';
+import TeamCard from '../components/TeamCard';
 import StatCard from '../components/ui/StatCard';
 import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
@@ -15,6 +16,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [teams, setTeams] = useState([]);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
 
@@ -26,12 +28,14 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const [projRes, teamsRes] = await Promise.all([
+        const [projectsRes, teamsRes, requestsRes] = await Promise.all([
           axios.get('/api/projects'),
-          axios.get('/api/teams/my-teams')
+          axios.get('/api/teams/my-teams'),
+          axios.get('/api/requests')
         ]);
-        setProjects(projRes.data);
+        setProjects(projectsRes.data);
         setTeams(teamsRes.data);
+        setPendingRequestsCount(requestsRes.data.length);
       } catch (error) {
         console.error('Error fetching projects', error);
       } finally {
@@ -90,7 +94,12 @@ const Dashboard = () => {
       <div className={styles.statsGrid}>
         <StatCard icon={<FiFolder />} value={projects.length} label="Active Projects" color="var(--primary-color)" />
         <StatCard icon={<FiUsers />} value={Math.max(0, collaboratorsCount)} label="Collaborators" color="var(--success-color)" />
-        <StatCard icon={<FiActivity />} value="0" label="Pending Invitations" color="var(--warning-color)" />
+        <StatCard 
+            icon={<FiActivity />} 
+            label="Pending Invitations" 
+            value={pendingRequestsCount} 
+            trend="+1 this week" 
+          />
       </div>
 
       <div className={styles.contentLayout}>
@@ -123,6 +132,9 @@ const Dashboard = () => {
             <h2 className={styles.sectionTitle}>
                🤝 My Teams
             </h2>
+            <Link to="/teams/new" style={{ textDecoration: 'none' }}>
+              <Button icon={<FiPlus />} variant="outline">New Team</Button>
+            </Link>
           </div>
 
           {loading ? (
@@ -130,7 +142,7 @@ const Dashboard = () => {
           ) : teams.length === 0 ? (
             <EmptyState 
               icon={<FiUsers />}
-              title="No teams yet"
+              title="Create Your First Team"
               description="Create a team to collaborate with others on multiple projects."
               actionText="Create Team"
               onAction={() => navigate('/teams/new')}
@@ -138,30 +150,7 @@ const Dashboard = () => {
           ) : (
             <div className={styles.projectGrid} style={{ marginBottom: '3rem' }}>
               {teams.map(team => (
-                <div key={team._id} className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '100%' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '8px', backgroundColor: 'var(--bg-lighter)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', color: 'var(--primary-color)' }}>
-                      {team.logo ? <img src={team.logo} alt={team.teamName} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} /> : team.teamName.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{team.teamName}</h3>
-                      <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>@{team.username}</p>
-                    </div>
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <FiUsers /> {team.members?.length || 0} Members
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <FiFolder /> {team.projects?.length || 0} Projects
-                    </div>
-                  </div>
-                  
-                  <div style={{ marginTop: 'auto' }}>
-                    <Button variant="outline" style={{ width: '100%' }} onClick={() => navigate(`/teams/${team.username}`)}>Open Team</Button>
-                  </div>
-                </div>
+                <TeamCard key={team._id} team={team} />
               ))}
             </div>
           )}
@@ -170,9 +159,11 @@ const Dashboard = () => {
             <h2 className={styles.sectionTitle}>
                🕒 {pinnedProjectsList.length > 0 ? 'Recent Projects' : 'Continue Working'}
             </h2>
-            <Link to="/project/new" style={{ textDecoration: 'none' }}>
-              <Button icon={<FiPlus />} variant="primary">New Project</Button>
-            </Link>
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <Link to="/project/new" style={{ textDecoration: 'none' }}>
+                <Button icon={<FiPlus />} variant="primary">New Project</Button>
+              </Link>
+            </div>
           </div>
           
           {loading ? (

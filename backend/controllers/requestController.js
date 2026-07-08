@@ -88,6 +88,38 @@ const sendInvite = async (req, res) => {
   }
 };
 
+const sendCollabRequest = async (req, res) => {
+  const { targetUserId, message } = req.body;
+  try {
+    if (targetUserId === req.user._id.toString()) {
+      return res.status(400).json({ message: 'Cannot request collaboration with yourself' });
+    }
+
+    const existingRequest = await Request.findOne({
+      sender: req.user._id,
+      receiverUser: targetUserId,
+      type: 'Collab',
+      status: 'Pending'
+    });
+
+    if (existingRequest) {
+      return res.status(400).json({ message: 'Collaboration request already pending' });
+    }
+
+    const request = new Request({
+      sender: req.user._id,
+      receiverUser: targetUserId,
+      type: 'Collab',
+      message
+    });
+
+    await request.save();
+    res.status(201).json(request);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 const respondToRequest = async (req, res) => {
   const { requestId } = req.params;
   const { action } = req.body; // 'Accept' or 'Reject'
@@ -101,17 +133,31 @@ const respondToRequest = async (req, res) => {
     }
 
     if (action === 'Accept') {
-      const project = await Project.findById(request.receiverProject);
-      if (!project) return res.status(404).json({ message: 'Project not found' });
+      if (request.type === 'Collab') {
+        // Just accept Collab
+      } else if (request.type === 'Join' && request.receiverTeam) {
+        const Team = require('../models/Team');
+        const team = await Team.findById(request.receiverTeam);
+        if (!team) return res.status(404).json({ message: 'Team not found' });
+        
+        const alreadyMember = team.members.some(m => m.user.toString() === request.sender.toString());
+        if (!alreadyMember) {
+          team.members.push({ user: request.sender, role: 'Member' });
+          await team.save();
+        }
+      } else {
+        const Project = require('../models/Project');
+        const project = await Project.findById(request.receiverProject);
+        if (!project) return res.status(404).json({ message: 'Project not found' });
 
-      const newUserId = request.type === 'Invite' ? request.receiverUser : request.sender;
-      
-      const alreadyMember = project.members.some(m => m.user.toString() === newUserId.toString());
-      if (!alreadyMember) {
-        project.members.push({ user: newUserId, role: 'Member' });
-        await project.save();
+        const newUserId = request.type === 'Invite' ? request.receiverUser : request.sender;
+        
+        const alreadyMember = project.members.some(m => m.user.toString() === newUserId.toString());
+        if (!alreadyMember) {
+          project.members.push({ user: newUserId, role: 'Member' });
+          await project.save();
+        }
       }
-
       request.status = 'Accepted';
     } else {
       request.status = 'Rejected';
@@ -124,4 +170,4 @@ const respondToRequest = async (req, res) => {
   }
 };
 
-module.exports = { getMyRequests, sendJoinRequest, sendInvite, respondToRequest };
+module.exports = { getMyRequests, sendJoinRequest, sendInvite, sendCollabRequest, respondToRequest };

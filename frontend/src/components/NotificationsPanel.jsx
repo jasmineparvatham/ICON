@@ -21,9 +21,13 @@ const NotificationsPanel = () => {
     if (user) fetchRequests();
   }, [user]);
 
-  const handleRespond = async (requestId, action) => {
+  const handleRespond = async (req, action) => {
     try {
-      await axios.put(`/api/requests/${requestId}`, { status });
+      if (req.type === 'TeamInvite') {
+        await axios.post(`/api/teams/requests/${req._id}/respond`, { action });
+      } else {
+        await axios.put(`/api/requests/${req._id}`, { action });
+      }
       fetchRequests(); // Refresh list
     } catch (error) {
       console.error(`Failed to ${action} request`, error);
@@ -40,14 +44,25 @@ const NotificationsPanel = () => {
           {requests.map(req => (
             <div key={req._id} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
               <p style={{ fontSize: '0.875rem' }}>
-                {req.type === 'Invite' 
-                  ? `${req.sender.name} invited you to join ${req.receiverProject.name}`
-                  : `${req.sender.name} wants to join ${req.receiverProject.name}`
+                {req.type === 'TeamInvite'
+                  ? `${req.sender?.name} invited you to join team ${req.receiverTeam?.teamName}`
+                  : req.type === 'Collab'
+                  ? `${req.sender?.name} sent you a collaboration request`
+                  : req.type === 'Invite' 
+                  ? `${req.sender?.name} invited you to join project ${req.receiverProject?.name}`
+                  : req.receiverTeam
+                  ? `${req.sender?.name} wants to join team ${req.receiverTeam?.teamName}`
+                  : `${req.sender?.name} wants to join project ${req.receiverProject?.name}`
                 }
               </p>
+              {req.message && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontStyle: 'italic', margin: '0.25rem 0' }}>
+                  "{req.message}"
+                </p>
+              )}
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button className="btn btn-primary" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }} onClick={() => handleRespond(req._id, 'Accept')}><FiCheck /> Accept</button>
-                <button className="btn btn-secondary" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }} onClick={() => handleRespond(req._id, 'Reject')}><FiX /> Reject</button>
+                <button className="btn btn-primary" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }} onClick={() => handleRespond(req, 'Accept')}><FiCheck /> Accept</button>
+                <button className="btn btn-secondary" style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }} onClick={() => handleRespond(req, 'Reject')}><FiX /> Reject</button>
               </div>
             </div>
           ))}

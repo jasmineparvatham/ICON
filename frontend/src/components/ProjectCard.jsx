@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiUsers, FiLock, FiGlobe, FiFolder, FiClock, FiUser, FiStar } from 'react-icons/fi';
 import Badge from './ui/Badge';
 import Button from './ui/Button';
@@ -6,6 +6,7 @@ import Button from './ui/Button';
 const ProjectCard = ({ project, showActions = true, actionText = "Open", actionLink = null, showUpdatedTime = false, isPinned = false, onTogglePin = null }) => {
   const isPublic = project.isPublic;
   const linkTo = actionLink || `/project/${project._id}`;
+  const navigate = useNavigate();
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -14,7 +15,11 @@ const ProjectCard = ({ project, showActions = true, actionText = "Open", actionL
   };
 
   return (
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '1.5rem', gap: '1rem', transition: 'transform 0.2s ease, box-shadow 0.2s ease', position: 'relative' }}>
+    <div 
+      className="card" 
+      onClick={() => navigate(`/project/${project._id}`)}
+      style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '1.5rem', gap: '1rem', transition: 'transform 0.2s ease, box-shadow 0.2s ease', position: 'relative', cursor: 'pointer' }}
+    >
       
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -42,7 +47,7 @@ const ProjectCard = ({ project, showActions = true, actionText = "Open", actionL
           </Badge>
           {onTogglePin && (
             <button 
-              onClick={(e) => { e.preventDefault(); onTogglePin(project._id); }}
+              onClick={(e) => { e.stopPropagation(); e.preventDefault(); onTogglePin(project._id); }}
               style={{ 
                 background: 'transparent', border: 'none', cursor: 'pointer', padding: '0.25rem',
                 color: isPinned ? 'var(--warning-color)' : 'var(--text-muted)',
@@ -75,9 +80,11 @@ const ProjectCard = ({ project, showActions = true, actionText = "Open", actionL
         </div>
         
         {showActions && (
-          <Link to={linkTo} style={{ textDecoration: 'none' }}>
-            <Button variant="secondary" icon={<FiFolder />}>{actionText}</Button>
-          </Link>
+          <div onClick={(e) => e.stopPropagation()}>
+            <Link to={linkTo} style={{ textDecoration: 'none' }}>
+              <Button variant="secondary" icon={<FiFolder />}>{actionText}</Button>
+            </Link>
+          </div>
         )}
       </div>
       

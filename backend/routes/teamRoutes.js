@@ -4,7 +4,7 @@ const { protect } = require('../middleware/auth');
 const { isTeamAdmin, isTeamOwner } = require('../middleware/teamAuth');
 const { 
   createTeam, getMyTeams, getTeamByUsername, searchTeams,
-  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject
+  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam
 } = require('../controllers/teamController');
 
 // Basic CRUD
@@ -23,5 +23,8 @@ router.post('/:id/projects', protect, isTeamAdmin, createTeamProject);
 
 // Respond to Invites (The invited user responds)
 router.post('/requests/:requestId/respond', protect, respondToInvite);
+
+// Team Join Request
+router.post('/:id/join-request', protect, requestToJoinTeam);
 
 module.exports = router;

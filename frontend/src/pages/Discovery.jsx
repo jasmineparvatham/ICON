@@ -22,6 +22,9 @@ const Discovery = () => {
 
   useEffect(() => {
     const fetchResults = async () => {
+      setProjects([]);
+      setUsers([]);
+      setTeams([]);
       setLoading(true);
       try {
         // Fetch projects - only public projects for discovery
@@ -60,8 +63,19 @@ const Discovery = () => {
   return (
     <div className={styles.discoveryContainer}>
       <div className={styles.header}>
-        <h1>Discovery</h1>
-        <p className={styles.subtitle}>Find new projects to collaborate on and people to connect with.</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <h1>Discovery</h1>
+            <p className={styles.subtitle}>Find new projects to collaborate on and people to connect with.</p>
+          </div>
+          {activeTab === 'teams' && (
+            <Link to="/teams/new" style={{ textDecoration: 'none' }}>
+              <button className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <FiUsers /> Create Team
+              </button>
+            </Link>
+          )}
+        </div>
         
         {query && (
           <div style={{ marginBottom: '1.5rem', color: 'var(--text-secondary)' }}>
@@ -112,23 +126,25 @@ const Discovery = () => {
                     />
                   </div>
                 ) : users.map(u => (
-                  <div key={u._id} className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.5rem', transition: 'transform 0.2s' }}>
-                    <Avatar src={u.profilePicture} name={u.name || u.username} size="lg" />
-                    <div style={{ flex: 1 }}>
-                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{u.name}</h3>
-                      <p style={{ margin: '0 0 0.75rem 0', color: 'var(--primary-color)', fontSize: '0.9rem', fontWeight: 500 }}>@{u.username}</p>
-                      
-                      {u.motto && <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem', fontStyle: 'italic' }}>"{u.motto}"</p>}
-                      
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        {u.domain && <Badge variant="primary">{u.domain}</Badge>}
-                        {u.skills?.slice(0, 2).map((skill, i) => (
-                          <Badge key={i} variant="default">{skill}</Badge>
-                        ))}
-                        {u.skills?.length > 2 && <Badge variant="default">+{u.skills.length - 2}</Badge>}
+                  <Link key={u._id} to={`/profile/${u.username}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <div className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.5rem', transition: 'transform 0.2s', cursor: 'pointer' }}>
+                      <Avatar src={u.profilePicture} name={u.name || u.username} size="lg" />
+                      <div style={{ flex: 1 }}>
+                        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{u.name}</h3>
+                        <p style={{ margin: '0 0 0.75rem 0', color: 'var(--primary-color)', fontSize: '0.9rem', fontWeight: 500 }}>@{u.username}</p>
+                        
+                        {u.motto && <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem', fontStyle: 'italic' }}>"{u.motto}"</p>}
+                        
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          {u.domain && <Badge variant="primary">{u.domain}</Badge>}
+                          {u.skills?.slice(0, 2).map((skill, i) => (
+                            <Badge key={i} variant="default">{skill}</Badge>
+                          ))}
+                          {u.skills?.length > 2 && <Badge variant="default">+{u.skills.length - 2}</Badge>}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}

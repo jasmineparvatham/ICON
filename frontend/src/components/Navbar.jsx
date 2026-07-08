@@ -1,6 +1,7 @@
 import { useState, useContext, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FiSearch, FiBell, FiLogOut, FiUser } from 'react-icons/fi';
+import axios from 'axios';
+import { FiSearch, FiBell, FiLogOut, FiUser, FiUsers, FiSettings } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import NotificationsPanel from './NotificationsPanel';
 import Avatar from './ui/Avatar';
@@ -15,8 +16,8 @@ const Navbar = () => {
   // Modals / Dropdowns
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  
-  const menuRef = useRef();
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     // Close dropdowns if clicking outside
@@ -27,8 +28,15 @@ const Navbar = () => {
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
+    
+    if (user) {
+      axios.get('/api/requests').then(res => {
+        setPendingRequestsCount(res.data.length);
+      }).catch(err => console.error(err));
+    }
+    
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [user]);
 
   const handleLogout = () => {
     logout();
@@ -77,7 +85,11 @@ const Navbar = () => {
               onClick={() => { setShowNotifications(!showNotifications); setShowProfileMenu(false); }}
             >
               <FiBell />
-              {/* Optional: Add a red badge here if unread notifications exist */}
+              {pendingRequestsCount > 0 && (
+                <span style={{ position: 'absolute', top: 0, right: 0, background: 'var(--danger-color)', color: 'white', fontSize: '0.65rem', padding: '0.15rem 0.35rem', borderRadius: '999px', fontWeight: 'bold' }}>
+                  {pendingRequestsCount}
+                </span>
+              )}
             </button>
             {showNotifications && (
               <div className={styles.dropdownContainer}>
@@ -102,10 +114,13 @@ const Navbar = () => {
                 </div>
                 <div className={styles.dropdownDivider}></div>
                 <Link to="/profile" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
-                  <FiUser /> Profile Settings
+                  <FiUser /> My Profile
                 </Link>
-                <Link to="/teams/new" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
-                  <FiUsers /> Create Team
+                <Link to="/teams" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
+                  <FiUsers /> My Teams
+                </Link>
+                <Link to="/profile" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
+                  <FiSettings /> Settings
                 </Link>
                 <div className={styles.dropdownDivider}></div>
                 <button onClick={handleLogout} className={`${styles.dropdownItem} ${styles.danger}`}>

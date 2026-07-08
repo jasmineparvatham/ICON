@@ -1,11 +1,12 @@
 import { useState, useEffect, useContext } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { FiUsers, FiFolder, FiGlobe, FiLock, FiSettings, FiPlus, FiSend } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import Avatar from '../components/ui/Avatar';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import UserAutocomplete from '../components/UserAutocomplete';
 import ProjectCard from '../components/ProjectCard';
 import EmptyState from '../components/ui/EmptyState';
 import StatCard from '../components/ui/StatCard';
@@ -21,11 +22,19 @@ const TeamProfile = () => {
   const [error, setError] = useState('');
   
   const [activeTab, setActiveTab] = useState('members'); // members, projects
+  const [searchParams, setSearchParams] = useSearchParams();
   
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [editForm, setEditForm] = useState({
+    teamName: '', description: '', college: '', domain: '', visibility: 'Public', skillsRequired: ''
+  });
   const [inviteUsername, setInviteUsername] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
   const [inviteStatus, setInviteStatus] = useState('');
+  const [joinMessage, setJoinMessage] = useState('');
+  const [sendingJoin, setSendingJoin] = useState(false);
 
   useEffect(() => {
     const fetchTeam = async () => {
@@ -41,8 +50,67 @@ const TeamProfile = () => {
     fetchTeam();
   }, [username]);
 
+  useEffect(() => {
+    if (team && searchParams.get('action') === 'edit') {
+      const isOwner = user && team.owner._id === user._id;
+      const currentUserMember = user && team.members.find(m => m.user._id === user._id);
+      const isAdmin = isOwner || (currentUserMember && currentUserMember.role === 'Admin');
+      
+      if (isAdmin) {
+        setEditForm({
+          teamName: team.teamName,
+          description: team.description,
+          college: team.college || '',
+          domain: team.domain || '',
+          visibility: team.visibility,
+          skillsRequired: team.skillsRequired?.join(', ') || ''
+        });
+        setShowEditModal(true);
+        // Clean URL
+        searchParams.delete('action');
+        setSearchParams(searchParams);
+      }
+    }
+    if (team && searchParams.get('action') === 'invite') {
+      const isOwner = user && team.owner._id === user._id;
+      const currentUserMember = user && team.members.find(m => m.user._id === user._id);
+      const isAdmin = isOwner || (currentUserMember && currentUserMember.role === 'Admin');
+      
+      if (isAdmin) {
+        setShowInviteModal(true);
+        searchParams.delete('action');
+        setSearchParams(searchParams);
+      }
+    }
+  }, [searchParams, team, user, setSearchParams]);
+
+  const handleEditChange = (e) => {
+    setEditForm({ ...editForm, [e.target.name]: e.target.value });
+  };
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        ...editForm,
+        skillsRequired: editForm.skillsRequired.split(',').map(s => s.trim()).filter(Boolean)
+      };
+      await axios.put(`/api/teams/${team._id}`, payload);
+      setShowEditModal(false);
+      // Refresh team
+      const { data } = await axios.get(`/api/teams/${username}`);
+      setTeam(data);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to update team');
+    }
+  };
+
   const handleInvite = async (e) => {
     e.preventDefault();
+    if (!inviteUsername) {
+      setInviteStatus('Please select a user to invite.');
+      return;
+    }
     setInviteStatus('sending');
     try {
       await axios.post(`/api/teams/${team._id}/invite`, {
@@ -61,13 +129,28 @@ const TeamProfile = () => {
     }
   };
 
+  const handleSendJoinRequest = async (e) => {
+    e.preventDefault();
+    setSendingJoin(true);
+    try {
+      await axios.post(`/api/teams/${team._id}/join-request`, { message: joinMessage });
+      setShowJoinModal(false);
+      setJoinMessage('');
+      alert('Join request sent to team owner!');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to send request');
+    } finally {
+      setSendingJoin(false);
+    }
+  };
+
   if (loading) return <div style={{ textAlign: 'center', padding: '4rem' }}>Loading team profile...</div>;
   if (error) return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--danger-color)' }}>{error}</div>;
   if (!team) return null;
 
   const isOwner = user && team.owner._id === user._id;
-  const currentUserMember = user && team.members.find(m => m.user._id === user._id);
-  const isAdmin = isOwner || (currentUserMember && currentUserMember.role === 'Admin');
+  const isMember = user && team.members.some(m => m.user._id === user._id);
+  const isAdmin = isOwner || (isMember && team.members.find(m => m.user._id === user._id)?.role === 'Admin');
 
   return (
     <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
@@ -84,9 +167,20 @@ const TeamProfile = () => {
             
             <div style={{ display: 'flex', gap: '1rem' }}>
               {isAdmin && (
-                <>
-                  <Button variant="outline" icon={<FiSettings />}>Edit Team</Button>
-                </>
+                <Button variant="outline" icon={<FiSettings />} onClick={() => {
+                  setEditForm({
+                    teamName: team.teamName,
+                    description: team.description,
+                    college: team.college || '',
+                    domain: team.domain || '',
+                    visibility: team.visibility,
+                    skillsRequired: team.skillsRequired?.join(', ') || ''
+                  });
+                  setShowEditModal(true);
+                }}>Edit Team</Button>
+              )}
+              {!isMember && team.visibility === 'Public' && user && (
+                <Button variant="primary" onClick={() => setShowJoinModal(true)}>Request to Join</Button>
               )}
             </div>
           </div>
@@ -198,14 +292,10 @@ const TeamProfile = () => {
                 )}
                 
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Username</label>
-                  <input 
-                    type="text" 
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Search User</label>
+                  <UserAutocomplete 
                     value={inviteUsername}
-                    onChange={(e) => setInviteUsername(e.target.value)}
-                    required
-                    placeholder="Enter username to invite"
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                    onSelect={(user) => setInviteUsername(user ? user.username : '')}
                   />
                 </div>
                 
@@ -229,6 +319,109 @@ const TeamProfile = () => {
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div className="card" style={{ width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h2 style={{ margin: 0, color: 'var(--text-primary)' }}>Edit Team</h2>
+            </div>
+            
+            <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Team Name</label>
+                <input 
+                  type="text" name="teamName" value={editForm.teamName} onChange={handleEditChange} required 
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Description</label>
+                <textarea 
+                  name="description" value={editForm.description} onChange={handleEditChange} required rows="3"
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)', resize: 'vertical' }}
+                ></textarea>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>College</label>
+                  <input 
+                    type="text" name="college" value={editForm.college} onChange={handleEditChange} 
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Domain</label>
+                  <input 
+                    type="text" name="domain" value={editForm.domain} onChange={handleEditChange} 
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Skills Required (comma separated)</label>
+                <input 
+                  type="text" name="skillsRequired" value={editForm.skillsRequired} onChange={handleEditChange} 
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                />
+              </div>
+              
+              <div>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Visibility</label>
+                <select 
+                  name="visibility" value={editForm.visibility} onChange={handleEditChange}
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                >
+                  <option value="Public">Public</option>
+                  <option value="Private">Private</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                <Button type="button" variant="outline" onClick={() => setShowEditModal(false)}>Cancel</Button>
+                <Button type="submit" variant="primary">Save Changes</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Join Request Modal */}
+      {showJoinModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+              <h2 style={{ margin: 0 }}>Request to Join {team.teamName}</h2>
+              <Button variant="outline" onClick={() => setShowJoinModal(false)} disabled={sendingJoin}><FiX /></Button>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+              Send a request to the team owner. Introduce yourself and explain why you'd be a good fit!
+            </p>
+            <form onSubmit={handleSendJoinRequest}>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <textarea 
+                  rows="4" 
+                  placeholder="Hi! I have experience in robotics and I'd love to contribute..."
+                  value={joinMessage}
+                  onChange={e => setJoinMessage(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                ></textarea>
+              </div>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                <Button type="button" variant="outline" onClick={() => setShowJoinModal(false)} disabled={sendingJoin}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={sendingJoin}>
+                  {sendingJoin ? 'Sending...' : 'Send Request'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

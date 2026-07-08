@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { FiUsers, FiLock, FiGlobe, FiFolder, FiSettings, FiX } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
+import UserAutocomplete from '../components/UserAutocomplete';
 import styles from './ProjectPage.module.css';
 
 const ProjectPage = () => {
@@ -16,7 +17,6 @@ const ProjectPage = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsForm, setSettingsForm] = useState(null);
 
-  // Invite Modal State
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -97,8 +97,12 @@ const ProjectPage = () => {
   if (loading) return <div>Loading...</div>;
   if (!project) return <div>Project not found</div>;
 
-  const isMember = project.members.some(m => m.user._id === user._id);
-  const isAdmin = project.creator._id === user._id || project.members.some(m => m.user._id === user._id && m.role === 'Admin');
+  const isMember = project.members.some(m => m.user._id === user?._id);
+  const isAdmin = project.creator._id === user?._id || project.members.some(m => m.user._id === user?._id && m.role === 'Admin');
+  
+  const handleAddMemberClick = () => {
+    setShowInviteModal(true);
+  };
 
   return (
     <div className={styles.projectPage}>
@@ -151,24 +155,23 @@ const ProjectPage = () => {
               <h2>Add Member</h2>
               <button className="btn btn-secondary" onClick={() => setShowInviteModal(false)}><FiX /></button>
             </div>
-            <form onSubmit={searchUsersForInvite} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
-              <input type="text" className="input-field" placeholder="Search username or domain..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
-              <button type="submit" className="btn btn-primary">Search</button>
-            </form>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxHeight: '300px', overflowY: 'auto' }}>
-              {searchResults.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No users found.</p> : searchResults.map(u => (
-                <div key={u._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
-                  <div>
-                    <p style={{ fontWeight: 500 }}>{u.name}</p>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>@{u.username} • {u.domain}</p>
-                  </div>
-                  <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '0.25rem 0.75rem' }} onClick={() => sendInvite(u._id)}>Invite</button>
-                </div>
-              ))}
+            <div style={{ marginBottom: '2rem' }}>
+              <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Search User</label>
+              <UserAutocomplete 
+                value={searchQuery}
+                onSelect={(user) => {
+                  if (user) {
+                    sendInvite(user._id);
+                    setSearchQuery('');
+                  }
+                }}
+              />
             </div>
           </div>
         </div>
       )}
+
+
 
       <div className={`${styles.headerCard} card`}>
         <div className={styles.headerTop}>
@@ -234,9 +237,16 @@ const ProjectPage = () => {
               ))}
             </div>
             {isAdmin && (
-              <button className={`btn btn-secondary ${styles.addMemberBtn}`} onClick={() => setShowInviteModal(true)}>
-                Add Member
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <button className={`btn btn-secondary ${styles.addMemberBtn}`} onClick={handleAddMemberClick}>
+                  Add Member
+                </button>
+                {!project.team && project.members.length > 1 && (
+                  <button className="btn btn-primary" onClick={() => navigate(`/teams/new?convertProjectId=${project._id}`)}>
+                    Convert to Team
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

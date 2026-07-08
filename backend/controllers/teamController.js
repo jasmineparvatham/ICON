@@ -192,7 +192,50 @@ const createTeamProject = async (req, res) => {
   }
 };
 
+const requestToJoinTeam = async (req, res) => {
+  const { id } = req.params;
+  const { message } = req.body;
+
+  try {
+    const team = await Team.findById(id);
+    if (!team) return res.status(404).json({ message: 'Team not found' });
+
+    if (team.visibility !== 'Public') {
+      return res.status(403).json({ message: 'Cannot request to join a private team' });
+    }
+
+    const isMember = team.members.some(m => m.user.toString() === req.user._id.toString());
+    if (isMember) {
+      return res.status(400).json({ message: 'You are already a member of this team' });
+    }
+
+    const existingRequest = await Request.findOne({
+      sender: req.user._id,
+      receiverTeam: team._id,
+      type: 'Join',
+      status: 'Pending'
+    });
+
+    if (existingRequest) {
+      return res.status(400).json({ message: 'Request already sent' });
+    }
+
+    const request = new Request({
+      sender: req.user._id,
+      receiverUser: team.owner, // Notification goes to owner
+      receiverTeam: team._id,
+      type: 'Join',
+      message
+    });
+
+    await request.save();
+    res.status(201).json(request);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 module.exports = {
   createTeam, getMyTeams, getTeamByUsername, searchTeams,
-  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject
+  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject, requestToJoinTeam
 };

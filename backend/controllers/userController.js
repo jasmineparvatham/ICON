@@ -28,6 +28,16 @@ const getUserById = async (req, res) => {
   }
 };
 
+const getUserByUsername = async (req, res) => {
+  try {
+    const user = await User.findOne({ username: req.params.username }).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 const pinProject = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
@@ -64,4 +74,4 @@ const unpinProject = async (req, res) => {
   }
 };
 
-module.exports = { searchUsers, getUserById, pinProject, unpinProject };
+module.exports = { searchUsers, getUserById, getUserByUsername, pinProject, unpinProject };
