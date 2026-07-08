@@ -11,6 +11,8 @@ import UserAutocomplete from '../components/UserAutocomplete';
 import ProjectCard from '../components/ProjectCard';
 import EmptyState from '../components/ui/EmptyState';
 import StatCard from '../components/ui/StatCard';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import Skeleton from '../components/ui/Skeleton';
 import styles from './Discovery.module.css'; // Reusing Discovery styles for tabs/grid
 
 const TeamProfile = () => {
@@ -186,8 +188,38 @@ const TeamProfile = () => {
     }
   };
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '4rem' }}>Loading team profile...</div>;
-  if (error) return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--danger-color)' }}>{error}</div>;
+  if (error) {
+    return (
+      <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 1rem' }}>
+        <ErrorHandler error={error} onRetry={() => window.location.reload()} fullHeight />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '0 1rem' }}>
+        <div className="card" style={{ padding: '2rem', marginBottom: '2rem', display: 'flex', gap: '2rem' }}>
+          <Skeleton variant="circular" width="96px" height="96px" />
+          <div style={{ flex: 1 }}>
+            <Skeleton width="40%" height="2rem" style={{ marginBottom: '0.5rem' }} />
+            <Skeleton width="20%" height="1rem" style={{ marginBottom: '1.5rem' }} />
+            <Skeleton width="100%" height="4rem" style={{ marginBottom: '1.5rem' }} />
+            <div style={{ display: 'flex', gap: '1rem' }}>
+              <Skeleton width="80px" height="24px" style={{ borderRadius: '12px' }} />
+              <Skeleton width="80px" height="24px" style={{ borderRadius: '12px' }} />
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+          <Skeleton height="100px" />
+          <Skeleton height="100px" />
+          <Skeleton height="100px" />
+        </div>
+      </div>
+    );
+  }
+
   if (!team) return null;
 
   const isOwner = user && team.owner._id === user._id;

@@ -34,6 +34,7 @@ const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
   }, [project._id, legacyNotes]);
 
   const canEdit = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead' || userRole === 'Editor' || userRole === 'Member';
+  const canDelete = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead';
 
   const handleDelete = async (docId, isLegacy) => {
     if (isLegacy) {
@@ -145,7 +146,7 @@ const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
                     >
                       <FiEdit3 />
                     </button>
-                    {!doc.isLegacy && (
+                    {canDelete && !doc.isLegacy && (
                       <button 
                         onClick={(e) => { e.stopPropagation(); handleDelete(doc._id, doc.isLegacy); }}
                         style={{ background: 'none', border: 'none', color: 'var(--danger-color)', cursor: 'pointer', padding: '0.2rem' }}

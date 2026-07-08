@@ -37,6 +37,7 @@ const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUp
   }, [project._id, legacyResources]);
 
   const canEdit = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead' || userRole === 'Editor' || userRole === 'Member';
+  const canDelete = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead';
 
   const handleDelete = async (fileId, isLegacy) => {
     if (isLegacy) {
@@ -229,7 +230,7 @@ const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUp
                       <a href={file.url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex' }}>
                         <Button variant="ghost" size="sm" icon={<FiDownload />} title="Download"></Button>
                       </a>
-                      {canEdit && !file.isLegacy && (
+                      {canDelete && !file.isLegacy && (
                         <Button 
                           variant="ghost" 
                           size="sm" 

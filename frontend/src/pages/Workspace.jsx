@@ -17,6 +17,8 @@ import TaskBoard from '../components/workspace/tasks/TaskBoard';
 
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import Skeleton, { SkeletonCard } from '../components/ui/Skeleton';
 
 const Workspace = () => {
   const { id } = useParams();
@@ -152,9 +154,33 @@ const Workspace = () => {
     }
   };
 
-  if (loading) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace architecture...</div>;
-  if (error) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--danger-color)' }}>{error}</div>;
-  if (!workspace || !workspace.project) return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Workspace unavailable.</div>;
+  if (error) return <ErrorHandler error={error} onRetry={fetchWorkspace} fullHeight />;
+  if (loading) {
+    return (
+      <div className={styles.workspaceContainer} style={{ padding: '0', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 70px)' }}>
+        <div style={{ backgroundColor: 'var(--bg-dark)', borderBottom: '1px solid var(--border-color)', padding: '2rem 5% 0 5%' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <Skeleton width="120px" height="24px" style={{ marginBottom: '1rem' }} />
+            <Skeleton width="40%" height="2rem" style={{ marginBottom: '0.5rem' }} />
+            <Skeleton width="60%" height="1rem" style={{ marginBottom: '2rem' }} />
+            <div style={{ display: 'flex', gap: '2rem' }}>
+              <Skeleton width="80px" height="20px" />
+              <Skeleton width="80px" height="20px" />
+              <Skeleton width="80px" height="20px" />
+            </div>
+          </div>
+        </div>
+        <div style={{ flex: 1, padding: '2rem 5%' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <SkeletonCard />
+            <br />
+            <SkeletonCard />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!workspace || !workspace.project) return <ErrorHandler message="Workspace unavailable." onRetry={() => navigate(`/project/${id}`)} fullHeight />;
 
   const project = workspace.project;
 

@@ -5,6 +5,8 @@ import axios from 'axios';
 import { FiUsers, FiLock, FiGlobe, FiFolder, FiSettings, FiX } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import UserAutocomplete from '../components/UserAutocomplete';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import Skeleton, { SkeletonCard } from '../components/ui/Skeleton';
 import styles from './ProjectPage.module.css';
 
 const ProjectPage = () => {
@@ -14,6 +16,7 @@ const ProjectPage = () => {
   const [project, setProject] = useState(null);
   const [projectTasks, setProjectTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
   // Settings Modal State
   const [showSettings, setShowSettings] = useState(false);
@@ -29,6 +32,8 @@ const ProjectPage = () => {
   const [outgoingRequests, setOutgoingRequests] = useState([]);
 
   const fetchProject = async () => {
+    setLoading(true);
+    setError(null);
     try {
       const [projectRes, tasksRes] = await Promise.all([
         axios.get(`/api/projects/${id}`),
@@ -57,9 +62,9 @@ const ProjectPage = () => {
         setOutgoingRequests([]);
       }
       
-    } catch (error) {
-      console.error('Error fetching project', error);
-      navigate('/dashboard'); 
+    } catch (err) {
+      console.error('Error fetching project', err);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -120,8 +125,43 @@ const ProjectPage = () => {
     }
   };
 
-  if (loading) return <div>Loading...</div>;
-  if (!project) return <div>Project not found</div>;
+  if (error) {
+    return (
+      <div className={styles.projectPage}>
+        <ErrorHandler error={error} onRetry={fetchProject} fullHeight />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className={styles.projectPage}>
+        <div className={`${styles.headerCard} card`}>
+          <Skeleton height="2rem" width="40%" style={{ marginBottom: '1rem' }} />
+          <Skeleton height="1rem" width="60%" style={{ marginBottom: '2rem' }} />
+          <div style={{ display: 'flex', gap: '1rem' }}>
+            <Skeleton height="36px" width="120px" style={{ borderRadius: '4px' }} />
+            <Skeleton height="36px" width="120px" style={{ borderRadius: '4px' }} />
+          </div>
+        </div>
+        <div className={styles.contentGrid}>
+          <div className={styles.mainColumn}>
+            <SkeletonCard />
+          </div>
+          <div className={styles.sideColumn}>
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!project) return (
+    <div className={styles.projectPage}>
+      <ErrorHandler message="Project not found" onRetry={() => navigate('/projects')} />
+    </div>
+  );
 
   const isMember = user && project.members.some(m => m.user?._id === user._id || m.user === user._id);
   const isAdmin = project.creator._id === user?._id || project.members.some(m => m.user._id === user?._id && m.role === 'Admin');

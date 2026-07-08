@@ -6,20 +6,26 @@ import AuthContext from '../context/AuthContext';
 import TeamCard from '../components/TeamCard';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import { SkeletonCard } from '../components/ui/Skeleton';
 
 const Teams = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const fetchTeams = async () => {
     try {
+      setLoading(true);
+      setError(null);
       const { data } = await axios.get('/api/teams/my-teams');
       setTeams(data);
-    } catch (error) {
-      console.error('Error fetching teams', error);
+    } catch (err) {
+      console.error('Error fetching teams', err);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -57,8 +63,32 @@ const Teams = () => {
   const createdTeams = filteredTeams.filter(team => team.owner === user?._id || team.members.find(m => m.user._id === user?._id)?.role === 'Owner');
   const joinedTeams = filteredTeams.filter(team => team.owner !== user?._id && team.members.find(m => m.user._id === user?._id)?.role !== 'Owner');
 
+  if (error) {
+    return (
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1rem' }}>
+        <ErrorHandler error={error} onRetry={fetchTeams} fullHeight />
+      </div>
+    );
+  }
+
   if (loading) {
-    return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>Loading teams...</div>;
+    return (
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+          <div>
+            <h1 style={{ margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <FiUsers /> My Teams
+            </h1>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Manage your workspaces and collaborations</p>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -17,6 +17,7 @@ import TeamProfile from './pages/TeamProfile';
 import Teams from './pages/Teams';
 import UserProfile from './pages/UserProfile';
 import Collaborators from './pages/Collaborators';
+import NotFound from './pages/NotFound';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -93,7 +94,7 @@ function App() {
                     <Route path="/teams" element={<Teams />} />
                     <Route path="/teams/new" element={<CreateTeam />} />
                     <Route path="/teams/:username" element={<TeamProfile />} />
-                    <Route path="*" element={<Navigate to="/dashboard" />} />
+                    <Route path="*" element={<NotFound />} />
                   </Routes>
                 </main>
               </PrivateRoute>

@@ -9,6 +9,8 @@ import StatCard from '../components/ui/StatCard';
 import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import { SkeletonCard } from '../components/ui/Skeleton';
 import MyTasksModal from '../components/dashboard/MyTasksModal';
 import styles from './Dashboard.module.css';
 import { createPortal } from 'react-dom';
@@ -21,6 +23,7 @@ const Dashboard = () => {
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const [taskStats, setTaskStats] = useState({ activeTasks: 0, pendingTasks: 0, completedTasks: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
   const [showTasksModal, setShowTasksModal] = useState(null);
 
@@ -29,26 +32,30 @@ const Dashboard = () => {
     setTimeout(() => setToast(null), 3000);
   };
 
+  const fetchDashboardData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [projectsRes, teamsRes, requestsRes, statsRes] = await Promise.all([
+        axios.get('/api/projects'),
+        axios.get('/api/teams/my-teams'),
+        axios.get('/api/requests'),
+        axios.get('/api/users/me/tasks/stats').catch(() => ({ data: { activeTasks: 0, pendingTasks: 0, completedTasks: 0 } }))
+      ]);
+      setProjects(projectsRes.data);
+      setTeams(teamsRes.data);
+      setPendingRequestsCount(requestsRes.data.length);
+      setTaskStats(statsRes.data);
+    } catch (err) {
+      console.error('Error fetching dashboard data', err);
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const [projectsRes, teamsRes, requestsRes, statsRes] = await Promise.all([
-          axios.get('/api/projects'),
-          axios.get('/api/teams/my-teams'),
-          axios.get('/api/requests'),
-          axios.get('/api/users/me/tasks/stats').catch(() => ({ data: { activeTasks: 0, pendingTasks: 0, completedTasks: 0 } }))
-        ]);
-        setProjects(projectsRes.data);
-        setTeams(teamsRes.data);
-        setPendingRequestsCount(requestsRes.data.length);
-        setTaskStats(statsRes.data);
-      } catch (error) {
-        console.error('Error fetching projects', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (user) fetchProjects();
+    if (user) fetchDashboardData();
   }, [user]);
 
   const getGreeting = () => {
@@ -112,7 +119,11 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div className={styles.statsGrid}>
+      {error ? (
+        <ErrorHandler error={error} onRetry={fetchDashboardData} fullHeight />
+      ) : (
+        <>
+          <div className={styles.statsGrid}>
         <StatCard 
           icon={<FiFolder />} 
           value={projects.length} 
@@ -204,7 +215,10 @@ const Dashboard = () => {
           </div>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)' }}>Loading teams...</div>
+            <div className={styles.projectGrid} style={{ marginBottom: '3rem' }}>
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
           ) : teams.length === 0 ? (
             <EmptyState 
               icon={<FiUsers />}
@@ -233,7 +247,11 @@ const Dashboard = () => {
           </div>
           
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading projects...</div>
+            <div className={styles.projectGrid}>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
           ) : projects.length === 0 ? (
             <EmptyState 
               icon={<FiFolder />}
@@ -318,6 +336,8 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+      </>
+      )}
       
       {toast && (
         <div className={styles.toast}>

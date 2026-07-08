@@ -7,6 +7,8 @@ import ProjectCard from '../components/ProjectCard';
 import Avatar from '../components/ui/Avatar';
 import Badge from '../components/ui/Badge';
 import EmptyState from '../components/ui/EmptyState';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import { SkeletonCard } from '../components/ui/Skeleton';
 import styles from './Discovery.module.css';
 
 const Discovery = () => {
@@ -20,6 +22,7 @@ const Discovery = () => {
   const [users, setUsers] = useState([]);
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -28,6 +31,7 @@ const Discovery = () => {
       setUsers([]);
       setTeams([]);
       setLoading(true);
+      setError(null);
       try {
         const { data: projData } = await axios.get('/api/projects?discover=true');
         
@@ -51,9 +55,12 @@ const Discovery = () => {
           setTeams(teamData);
           setLoading(false);
         }
-      } catch (error) {
-        console.error('Error fetching discovery results', error);
-        if (isCurrent) setLoading(false);
+      } catch (err) {
+        console.error('Error fetching discovery results', err);
+        if (isCurrent) {
+          setError(err);
+          setLoading(false);
+        }
       }
     };
     
@@ -108,7 +115,16 @@ const Discovery = () => {
       </div>
 
       <div className={styles.resultsArea}>
-        {loading ? <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading results...</div> : (
+        {error ? (
+          <ErrorHandler error={error} onRetry={() => { setError(null); setLoading(true); /* Will re-fetch because of dependencies if we just let it or we can force trigger by updating a dummy state, but easier to just use window.location.reload() for a simple retry or rely on effect. Let's just use window.location.reload() */ window.location.reload(); }} />
+        ) : loading ? (
+          <div className={styles.grid}>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        ) : (
           <>
             {activeTab === 'projects' && (
               <div className={styles.grid}>

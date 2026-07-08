@@ -6,20 +6,26 @@ import AuthContext from '../context/AuthContext';
 import ProjectCard from '../components/ProjectCard';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import ErrorHandler from '../components/ui/ErrorHandler';
+import { SkeletonCard } from '../components/ui/Skeleton';
 
 const MyProjects = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const fetchProjects = async () => {
     try {
+      setLoading(true);
+      setError(null);
       const { data } = await axios.get('/api/projects');
       setProjects(data);
-    } catch (error) {
-      console.error('Error fetching projects', error);
+    } catch (err) {
+      console.error('Error fetching projects', err);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -63,8 +69,32 @@ const MyProjects = () => {
     (project.description && project.description.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
+  if (error) {
+    return (
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1rem' }}>
+        <ErrorHandler error={error} onRetry={fetchProjects} fullHeight />
+      </div>
+    );
+  }
+
   if (loading) {
-    return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>Loading projects...</div>;
+    return (
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+          <div>
+            <h1 style={{ margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <FiFolder /> My Projects
+            </h1>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Manage your personal and collaborative projects</p>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '3rem' }}>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -35,6 +35,12 @@ const Navbar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [user]);
 
+  useEffect(() => {
+    setSearchQuery('');
+    setSearchResults(null);
+    setShowProfileMenu(false);
+  }, [location.pathname, location.search]);
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -61,9 +67,12 @@ const Navbar = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/discovery?q=${encodeURIComponent(searchQuery)}`);
-      setSearchResults(null);
+      navigate(`/discovery?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      navigate('/discovery');
     }
+    setSearchResults(null);
+    setSearchQuery('');
   };
 
   const isActive = (path) => location.pathname === path;
