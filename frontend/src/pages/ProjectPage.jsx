@@ -23,8 +23,7 @@ const ProjectPage = () => {
 
   const fetchProject = async () => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.get(`http://localhost:5000/api/projects/${id}`, config);
+        const { data } = await axios.get(`http://localhost:5000/api/projects/${id}`);
       setProject(data);
       setSettingsForm({
         name: data.name,
@@ -58,8 +57,7 @@ const ProjectPage = () => {
         ...settingsForm,
         tags: settingsForm.tags.split(',').map(tag => tag.trim()).filter(Boolean)
       };
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      await axios.put(`http://localhost:5000/api/projects/${id}`, submitData, config);
+      await axios.put(`http://localhost:5000/api/projects/${id}`, submitData);
       setShowSettings(false);
       fetchProject(); // Reload project data
     } catch (error) {
@@ -70,8 +68,7 @@ const ProjectPage = () => {
 
   const handleRequestToJoin = async () => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      await axios.post('http://localhost:5000/api/requests/join', { projectId: id }, config);
+      await axios.post('http://localhost:5000/api/requests/join', { projectId: id });
       alert('Join request sent!');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send request');
@@ -81,8 +78,7 @@ const ProjectPage = () => {
   const searchUsersForInvite = async (e) => {
     e.preventDefault();
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.get(`http://localhost:5000/api/users?search=${searchQuery}`, config);
+      const { data } = await axios.get(`http://localhost:5000/api/users?search=${searchQuery}`);
       setSearchResults(data);
     } catch (error) {
       console.error('Error searching users', error);
@@ -91,8 +87,7 @@ const ProjectPage = () => {
 
   const sendInvite = async (targetUserId) => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      await axios.post('http://localhost:5000/api/requests/invite', { projectId: id, targetUserId }, config);
+      await axios.post('http://localhost:5000/api/requests/invite', { projectId: id, targetUserId });
       alert('Invite sent!');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send invite');

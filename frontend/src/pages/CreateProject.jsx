@@ -32,8 +32,7 @@ const CreateProject = () => {
         tags: formData.tags.split(',').map(tag => tag.trim())
       };
       
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.post('http://localhost:5000/api/projects', submitData, config);
+      const { data } = await axios.post('http://localhost:5000/api/projects', submitData);
       
       navigate(`/project/${data._id}`);
     } catch (err) {

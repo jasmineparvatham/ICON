@@ -16,19 +16,7 @@ export const AuthProvider = ({ children }) => {
         const { data } = await axios.get('http://localhost:5000/api/auth/profile');
         setUser(data);
       } catch (error) {
-        // If unauthorized, attempt to refresh the access token
-        if (error.response?.status === 401) {
-          try {
-            await axios.get('http://localhost:5000/api/auth/refresh');
-            const { data } = await axios.get('http://localhost:5000/api/auth/profile');
-            setUser(data);
-          } catch (refreshError) {
-            console.error('Session expired', refreshError);
-            setUser(null);
-          }
-        } else {
-          setUser(null);
-        }
+        setUser(null);
       } finally {
         setLoading(false);
       }

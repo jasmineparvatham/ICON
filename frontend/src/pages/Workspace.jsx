@@ -29,8 +29,7 @@ const Workspace = () => {
 
   const fetchWorkspace = async () => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.get(`http://localhost:5000/api/projects/${id}/workspace`, config);
+        const { data } = await axios.get(`http://localhost:5000/api/projects/${id}/workspace`);
       setWorkspace(data);
     } catch (error) {
       console.error('Error fetching workspace', error);
@@ -90,10 +89,7 @@ const Workspace = () => {
     e.preventDefault();
     if (!noteTitle.trim()) return;
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      await axios.post(`http://localhost:5000/api/projects/${id}/workspace/notes`, {
-        title: noteTitle, content: noteContent
-      }, config);
+      await axios.post(`http://localhost:5000/api/projects/${id}/workspace/notes`, { title: noteTitle, content: noteContent });
       setNoteTitle('');
       setNoteContent('');
       setShowNoteForm(false);
@@ -115,7 +111,7 @@ const Workspace = () => {
 
     setUploading(true);
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'multipart/form-data' } };
+      const config = { headers: { 'Content-Type': 'multipart/form-data' } };
       
       // Upload file to server
       const { data: uploadData } = await axios.post('http://localhost:5000/api/upload', formData, config);
@@ -125,7 +121,7 @@ const Workspace = () => {
         name: uploadData.name,
         url: uploadData.url,
         type: uploadData.type
-      }, { headers: { Authorization: `Bearer ${user.token}` } });
+      });
 
       fetchWorkspace(); // refresh local resources
       

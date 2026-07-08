@@ -5,9 +5,9 @@ import AuthContext from '../context/AuthContext';
 import styles from './Profile.module.css';
 
 const Profile = () => {
-  const { user, login } = useContext(AuthContext); // Need a way to update context, or just refresh page. 
+  const { user, setUser } = useContext(AuthContext); 
   // Let's add an updateUser function or just reload the context. For now, since user state isn't exported as setter,
-  // we'll just update local state and let the user refresh, or actually we can update the localStorage.
+  // Update profile data via context API
   
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -35,11 +35,9 @@ const Profile = () => {
         interests: formData.interests.split(',').map(s => s.trim()).filter(Boolean)
       };
 
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.put('http://localhost:5000/api/auth/profile', submitData, config);
+      const { data } = await axios.put('http://localhost:5000/api/auth/profile', submitData);
       
-      // Update local storage and force reload to update context
-      localStorage.setItem('userInfo', JSON.stringify(data));
+      setUser(data);
       window.location.reload();
     } catch (error) {
       console.error('Failed to update profile', error);

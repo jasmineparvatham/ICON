@@ -10,8 +10,7 @@ const NotificationsPanel = () => {
 
   const fetchRequests = async () => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      const { data } = await axios.get('http://localhost:5000/api/requests', config);
+      const { data } = await axios.get('http://localhost:5000/api/requests');
       setRequests(data);
     } catch (error) {
       console.error('Error fetching requests', error);
@@ -24,8 +23,7 @@ const NotificationsPanel = () => {
 
   const handleRespond = async (requestId, action) => {
     try {
-      const config = { headers: { Authorization: `Bearer ${user.token}` } };
-      await axios.put(`http://localhost:5000/api/requests/${requestId}`, { action }, config);
+      await axios.put(`http://localhost:5000/api/requests/${requestId}`, { status });
       fetchRequests(); // Refresh list
     } catch (error) {
       console.error(`Failed to ${action} request`, error);
