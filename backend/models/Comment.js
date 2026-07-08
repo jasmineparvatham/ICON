@@ -15,6 +15,15 @@ const CommentSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true
+  },
+  reactions: [{
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    emoji: String
+  }],
+  parentComment: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Comment',
+    default: null
   }
 }, { timestamps: true });
 

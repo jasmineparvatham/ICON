@@ -4,6 +4,7 @@ const Document = require('../models/Document');
 const File = require('../models/File');
 const Workspace = require('../models/Workspace');
 const Activity = require('../models/Activity');
+const DataTable = require('../models/DataTable');
 
 const createProject = async (req, res) => {
   const { name, description, motto, domain, tags, isPublic } = req.body;
@@ -171,6 +172,7 @@ const getProjectOverview = async (req, res) => {
     const completedTasks = await Task.countDocuments({ project: projectId, status: 'Completed' });
     const documentCount = await Document.countDocuments({ project: projectId });
     const fileCount = await File.countDocuments({ project: projectId });
+    const tableCount = await DataTable.countDocuments({ project: projectId });
     const memberCount = await Project.findById(projectId).then(p => p.members.length);
 
     res.json({
@@ -178,6 +180,7 @@ const getProjectOverview = async (req, res) => {
       completedTasks,
       documentCount,
       fileCount,
+      tableCount,
       memberCount
     });
   } catch (error) {

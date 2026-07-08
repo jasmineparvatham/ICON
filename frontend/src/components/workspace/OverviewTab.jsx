@@ -79,6 +79,10 @@ const OverviewTab = ({ project, activities, setActiveTab }) => {
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Files</div>
                 </div>
                 <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--primary-color)' }}>{metrics.tableCount || 0}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Data Tables</div>
+                </div>
+                <div style={{ padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', textAlign: 'center' }}>
                   <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--success-color)' }}>{metrics.memberCount}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Members</div>
                 </div>

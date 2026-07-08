@@ -9,6 +9,7 @@ import styles from './Workspace.module.css';
 import OverviewTab from '../components/workspace/OverviewTab';
 import DocumentManager from '../components/workspace/docs/DocumentManager';
 import FileManager from '../components/workspace/files/FileManager';
+import TableManager from '../components/workspace/tables/TableManager';
 import ChatTab from '../components/workspace/ChatTab';
 import DiscussionsTab from '../components/workspace/DiscussionsTab';
 import MembersTab from '../components/workspace/MembersTab';
@@ -78,6 +79,10 @@ const Workspace = () => {
       setMessages((prev) => [...prev, message]);
     });
 
+    socketRef.current.on('message_updated', (data) => {
+      setMessages((prev) => prev.map(m => m._id === data.messageId ? { ...m, reactions: data.reactions } : m));
+    });
+
     socketRef.current.on('refresh_workspace', () => {
       fetchWorkspace();
     });
@@ -91,14 +96,15 @@ const Workspace = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, activeTab]);
 
-  const sendMessage = (e) => {
-    e.preventDefault();
+  const sendMessage = (e, parentMessageId = null) => {
+    if (e) e.preventDefault();
     if (!newMessage.trim()) return;
 
     const messageData = {
       projectId: id,
       sender: user.username,
       content: newMessage,
+      parentMessage: parentMessageId,
       timestamp: new Date().toISOString()
     };
 
@@ -225,6 +231,9 @@ const Workspace = () => {
             <button className={`${styles.navTab} ${activeTab === 'files' ? styles.activeTab : ''}`} onClick={() => setActiveTab('files')}>
               <FiUpload /> Files
             </button>
+            <button className={`${styles.navTab} ${activeTab === 'tables' ? styles.activeTab : ''}`} onClick={() => setActiveTab('tables')}>
+              <FiLayout /> Tables
+            </button>
             <button className={`${styles.navTab} ${activeTab === 'chat' ? styles.activeTab : ''}`} onClick={() => setActiveTab('chat')}>
               <FiMessageSquare /> Chat
             </button>
@@ -264,6 +273,13 @@ const Workspace = () => {
               legacyResources={workspace.resources} 
               userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'}
               uploading={uploading}
+            />
+          )}
+          {activeTab === 'tables' && (
+            <TableManager 
+              project={project} 
+              currentUser={user} 
+              userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} 
             />
           )}
           {activeTab === 'chat' && (

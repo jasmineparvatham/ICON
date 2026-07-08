@@ -15,6 +15,8 @@ const uploadRoutes = require('./routes/uploadRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const taskRoutes = require('./routes/taskRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const messageRoutes = require('./routes/messageRoutes');
+const dataTableRoutes = require('./routes/dataTableRoutes');
 const path = require('path');
 
 // Load env vars
@@ -31,6 +33,9 @@ const io = new Server(server, {
     methods: ['GET', 'POST']
   }
 });
+
+// Attach io to app for use in controllers
+app.set('io', io);
 
 // Middleware
 app.use(cors({
@@ -53,6 +58,8 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/tables', dataTableRoutes);
 
 // Basic Route
 app.get('/', (req, res) => {
@@ -71,14 +78,29 @@ io.on('connection', (socket) => {
     
     try {
       // Send historical messages to the user who just joined
-      const messages = await Message.find({ chatId: projectId, chatModel: 'Project' }).populate('sender', 'username name').sort({ createdAt: 1 });
+      const messages = await Message.find({ chatId: projectId, chatModel: 'Project' })
+        .populate('sender', 'username name profilePicture')
+        .populate('reactions.user', 'username name')
+        .populate({
+          path: 'parentMessage',
+          populate: { path: 'sender', select: 'username name' }
+        })
+        .sort({ createdAt: 1 });
       
       // Format messages for frontend
       const formattedMessages = messages.map(msg => ({
+        _id: msg._id,
         projectId: msg.chatId,
         sender: msg.sender.username,
+        senderAvatar: msg.sender.profilePicture,
         content: msg.content,
-        timestamp: msg.createdAt
+        timestamp: msg.createdAt,
+        reactions: msg.reactions,
+        parentMessage: msg.parentMessage ? {
+          _id: msg.parentMessage._id,
+          content: msg.parentMessage.content,
+          sender: msg.parentMessage.sender?.username
+        } : null
       }));
       
       socket.emit('load_messages', formattedMessages);
@@ -89,6 +111,7 @@ io.on('connection', (socket) => {
 
   socket.on('send_message', async (data) => {
     try {
+      console.log('Received send_message:', data);
       // Find user by username since frontend sends username as sender
       const User = require('./models/User');
       const user = await User.findOne({ username: data.sender });
@@ -99,8 +122,32 @@ io.on('connection', (socket) => {
           chatId: data.projectId,
           chatModel: 'Project',
           sender: user._id,
-          content: data.content
+          content: data.content,
+          parentMessage: data.parentMessage || null
         });
+
+        const populatedMessage = await Message.findById(message._id)
+          .populate('sender', 'username name profilePicture')
+          .populate('reactions.user', 'username name')
+          .populate({
+            path: 'parentMessage',
+            populate: { path: 'sender', select: 'username name' }
+          });
+          
+        const formattedMessage = {
+          _id: populatedMessage._id,
+          projectId: populatedMessage.chatId,
+          sender: populatedMessage.sender.username,
+          senderAvatar: populatedMessage.sender.profilePicture,
+          content: populatedMessage.content,
+          timestamp: populatedMessage.createdAt,
+          reactions: populatedMessage.reactions,
+          parentMessage: populatedMessage.parentMessage ? {
+            _id: populatedMessage.parentMessage._id,
+            content: populatedMessage.parentMessage.content,
+            sender: populatedMessage.parentMessage.sender?.username
+          } : null
+        };
 
         // Mention detection
         const mentionRegex = /@(\w+)/g;
@@ -123,10 +170,10 @@ io.on('connection', (socket) => {
             await Notification.insertMany(notifications);
           }
         }
+        
+        // Broadcast to room
+        io.to(data.projectId).emit('receive_message', formattedMessage);
       }
-      
-      // Broadcast to room
-      io.to(data.projectId).emit('receive_message', data);
     } catch (error) {
       console.error('Error saving message:', error);
     }

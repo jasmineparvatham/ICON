@@ -36,4 +36,7 @@ router.use('/:projectId/files', fileRoutes);
 const commentRoutes = require('./commentRoutes');
 router.use('/:projectId/comments', commentRoutes);
 
+const dataTableRoutes = require('./dataTableRoutes');
+router.use('/:projectId/tables', dataTableRoutes);
+
 module.exports = router;
