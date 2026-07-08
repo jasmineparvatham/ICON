@@ -11,6 +11,8 @@ import Workspace from './pages/Workspace';
 import Profile from './pages/Profile';
 import Discovery from './pages/Discovery';
 import CompleteProfile from './pages/CompleteProfile';
+import CreateTeam from './pages/CreateTeam';
+import TeamProfile from './pages/TeamProfile';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -72,6 +74,8 @@ function App() {
                     <Route path="/project/new" element={<CreateProject />} />
                     <Route path="/project/:id" element={<ProjectPage />} />
                     <Route path="/project/:id/workspace" element={<Workspace />} />
+                    <Route path="/teams/new" element={<CreateTeam />} />
+                    <Route path="/teams/:username" element={<TeamProfile />} />
                     <Route path="*" element={<Navigate to="/dashboard" />} />
                   </Routes>
                 </main>

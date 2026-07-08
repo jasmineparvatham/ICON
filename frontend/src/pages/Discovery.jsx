@@ -17,6 +17,7 @@ const Discovery = () => {
   const [activeTab, setActiveTab] = useState('projects'); // projects, users
   const [projects, setProjects] = useState([]);
   const [users, setUsers] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -42,6 +43,10 @@ const Discovery = () => {
         // Fetch users
         const { data: userData } = await axios.get(`/api/users?search=${query}`);
         setUsers(userData);
+
+        // Fetch teams
+        const { data: teamData } = await axios.get(`/api/teams/search?search=${query}`);
+        setTeams(teamData);
       } catch (error) {
         console.error('Error fetching discovery results', error);
       } finally {
@@ -70,6 +75,9 @@ const Discovery = () => {
           </button>
           <button className={`${styles.tab} ${activeTab === 'users' ? styles.active : ''}`} onClick={() => setActiveTab('users')}>
             <FiUsers /> Users
+          </button>
+          <button className={`${styles.tab} ${activeTab === 'teams' ? styles.active : ''}`} onClick={() => setActiveTab('teams')}>
+            <FiUsers /> Teams
           </button>
         </div>
       </div>
@@ -121,6 +129,37 @@ const Discovery = () => {
                       </div>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
+
+            {activeTab === 'teams' && (
+              <div className={styles.grid}>
+                {teams.length === 0 ? (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <EmptyState 
+                      icon={<FiSearch />}
+                      title="No teams found"
+                      description={`We couldn't find any public teams matching your criteria.`}
+                    />
+                  </div>
+                ) : teams.map(t => (
+                  <Link key={t._id} to={`/teams/${t.username}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <div className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1.5rem', transition: 'transform 0.2s', cursor: 'pointer' }}>
+                      <Avatar src={t.logo} name={t.teamName} size="lg" />
+                      <div style={{ flex: 1 }}>
+                        <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{t.teamName}</h3>
+                        <p style={{ margin: '0 0 0.75rem 0', color: 'var(--primary-color)', fontSize: '0.9rem', fontWeight: 500 }}>@{t.username}</p>
+                        
+                        {t.description && <p style={{ margin: '0 0 1rem 0', color: 'var(--text-secondary)', fontSize: '0.9rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{t.description}</p>}
+                        
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          {t.domain && <Badge variant="primary">{t.domain}</Badge>}
+                          <Badge variant="default">{t.visibility}</Badge>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
                 ))}
               </div>
             )}

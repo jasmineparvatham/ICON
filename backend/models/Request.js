@@ -14,9 +14,13 @@ const RequestSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Project'
   },
+  receiverTeam: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Team'
+  },
   type: {
     type: String,
-    enum: ['Invite', 'Collab', 'Join'],
+    enum: ['Invite', 'Collab', 'Join', 'TeamInvite'],
     required: true
   },
   status: {

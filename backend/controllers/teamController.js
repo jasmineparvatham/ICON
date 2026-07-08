@@ -1,0 +1,198 @@
+const Team = require('../models/Team');
+const User = require('../models/User');
+const Request = require('../models/Request');
+const Project = require('../models/Project');
+
+const createTeam = async (req, res) => {
+  try {
+    const { teamName, username, description, college, domain, visibility, skillsRequired, logo } = req.body;
+
+    // Check username availability
+    const existing = await Team.findOne({ username: username.toLowerCase() });
+    if (existing) {
+      return res.status(400).json({ message: 'Team username is already taken' });
+    }
+
+    const team = await Team.create({
+      teamName,
+      username: username.toLowerCase(),
+      description,
+      college,
+      domain,
+      visibility,
+      skillsRequired: skillsRequired || [],
+      logo,
+      owner: req.user._id,
+      members: [{ user: req.user._id, role: 'Owner' }]
+    });
+
+    res.status(201).json(team);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to create team', error: error.message });
+  }
+};
+
+const getMyTeams = async (req, res) => {
+  try {
+    const teams = await Team.find({ 'members.user': req.user._id })
+      .populate('members.user', 'name username profilePicture')
+      .populate('projects');
+    res.json(teams);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const getTeamByUsername = async (req, res) => {
+  try {
+    const team = await Team.findOne({ username: req.params.username.toLowerCase() })
+      .populate('owner', 'name username profilePicture')
+      .populate('members.user', 'name username profilePicture domain')
+      .populate('projects');
+      
+    if (!team) return res.status(404).json({ message: 'Team not found' });
+    res.json(team);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const searchTeams = async (req, res) => {
+  try {
+    const keyword = req.query.search ? {
+      $and: [
+        { visibility: 'Public' },
+        {
+          $or: [
+            { teamName: { $regex: req.query.search, $options: 'i' } },
+            { username: { $regex: req.query.search, $options: 'i' } },
+            { domain: { $regex: req.query.search, $options: 'i' } },
+            { description: { $regex: req.query.search, $options: 'i' } }
+          ]
+        }
+      ]
+    } : { visibility: 'Public' };
+
+    const teams = await Team.find(keyword).select('-members'); // exclude members for quick search
+    res.json(teams);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const updateTeam = async (req, res) => {
+  try {
+    const team = await Team.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    res.json(team);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to update team', error: error.message });
+  }
+};
+
+const deleteTeam = async (req, res) => {
+  try {
+    await Team.findByIdAndDelete(req.params.id);
+    // Note: In a full system, you would also delete/reassign associated projects.
+    res.json({ message: 'Team deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to delete team', error: error.message });
+  }
+};
+
+const inviteMember = async (req, res) => {
+  try {
+    const { username, message } = req.body;
+    const targetUser = await User.findOne({ username: username.toLowerCase() });
+    
+    if (!targetUser) return res.status(404).json({ message: 'User not found' });
+
+    // Check if already member
+    const isMember = req.team.members.find(m => m.user.toString() === targetUser._id.toString());
+    if (isMember) return res.status(400).json({ message: 'User is already a team member' });
+
+    // Check if request already pending
+    const existingReq = await Request.findOne({
+      sender: req.user._id,
+      receiverUser: targetUser._id,
+      receiverTeam: req.team._id,
+      status: 'Pending',
+      type: 'TeamInvite'
+    });
+
+    if (existingReq) return res.status(400).json({ message: 'Invitation already sent' });
+
+    const invite = await Request.create({
+      sender: req.user._id,
+      receiverUser: targetUser._id,
+      receiverTeam: req.team._id,
+      type: 'TeamInvite',
+      message: message || `Invited you to join team ${req.team.teamName}`
+    });
+
+    res.status(201).json(invite);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to send invite', error: error.message });
+  }
+};
+
+const respondToInvite = async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { action } = req.body; // 'Accept' or 'Reject'
+
+    const invite = await Request.findById(requestId).populate('receiverTeam');
+    if (!invite || invite.type !== 'TeamInvite') {
+      return res.status(404).json({ message: 'Invite not found' });
+    }
+
+    if (invite.receiverUser.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to respond to this invite' });
+    }
+
+    invite.status = action === 'Accept' ? 'Accepted' : 'Rejected';
+    await invite.save();
+
+    if (action === 'Accept') {
+      const team = await Team.findById(invite.receiverTeam._id);
+      if (!team.members.find(m => m.user.toString() === req.user._id.toString())) {
+        team.members.push({ user: req.user._id, role: 'Member' });
+        await team.save();
+      }
+    }
+
+    res.json({ message: `Invite ${action.toLowerCase()}ed` });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to respond to invite', error: error.message });
+  }
+};
+
+const createTeamProject = async (req, res) => {
+  try {
+    const { name, description, motto, domain, tags, isPublic } = req.body;
+
+    const project = await Project.create({
+      name,
+      description,
+      motto,
+      domain,
+      tags,
+      isPublic,
+      creator: req.user._id, // User creating it
+      team: req.team._id, // Associated team
+      members: [{ user: req.user._id, role: 'Admin' }]
+    });
+
+    // Add project to team's projects array
+    req.team.projects.push(project._id);
+    await req.team.save();
+
+    res.status(201).json(project);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to create team project', error: error.message });
+  }
+};
+
+module.exports = {
+  createTeam, getMyTeams, getTeamByUsername, searchTeams,
+  updateTeam, deleteTeam, inviteMember, respondToInvite, createTeamProject
+};

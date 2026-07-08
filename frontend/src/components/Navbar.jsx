@@ -56,6 +56,7 @@ const Navbar = () => {
             <Link to="/dashboard" className={`${styles.navLink} ${isActive('/dashboard') ? styles.active : ''}`}>Home</Link>
             <Link to="/discovery" className={`${styles.navLink} ${isActive('/discovery') ? styles.active : ''}`}>Discover</Link>
             <Link to="/dashboard" className={`${styles.navLink} ${isActive('/projects') ? styles.active : ''}`}>My Projects</Link>
+            <Link to="/dashboard" className={`${styles.navLink} ${isActive('/teams') ? styles.active : ''}`}>Teams</Link>
           </div>
         </div>
         
@@ -102,6 +103,9 @@ const Navbar = () => {
                 <div className={styles.dropdownDivider}></div>
                 <Link to="/profile" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
                   <FiUser /> Profile Settings
+                </Link>
+                <Link to="/teams/new" className={styles.dropdownItem} onClick={() => setShowProfileMenu(false)}>
+                  <FiUsers /> Create Team
                 </Link>
                 <div className={styles.dropdownDivider}></div>
                 <button onClick={handleLogout} className={`${styles.dropdownItem} ${styles.danger}`}>

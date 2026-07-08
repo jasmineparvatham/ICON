@@ -14,6 +14,7 @@ const Dashboard = () => {
   const { user, setUser } = useContext(AuthContext);
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
 
@@ -25,8 +26,12 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const { data } = await axios.get('/api/projects');
-        setProjects(data);
+        const [projRes, teamsRes] = await Promise.all([
+          axios.get('/api/projects'),
+          axios.get('/api/teams/my-teams')
+        ]);
+        setProjects(projRes.data);
+        setTeams(teamsRes.data);
       } catch (error) {
         console.error('Error fetching projects', error);
       } finally {
@@ -111,6 +116,53 @@ const Dashboard = () => {
                   />
                 ))}
               </div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h2 className={styles.sectionTitle}>
+               🤝 My Teams
+            </h2>
+          </div>
+
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)' }}>Loading teams...</div>
+          ) : teams.length === 0 ? (
+            <EmptyState 
+              icon={<FiUsers />}
+              title="No teams yet"
+              description="Create a team to collaborate with others on multiple projects."
+              actionText="Create Team"
+              onAction={() => navigate('/teams/new')}
+            />
+          ) : (
+            <div className={styles.projectGrid} style={{ marginBottom: '3rem' }}>
+              {teams.map(team => (
+                <div key={team._id} className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', height: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                    <div style={{ width: '48px', height: '48px', borderRadius: '8px', backgroundColor: 'var(--bg-lighter)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', color: 'var(--primary-color)' }}>
+                      {team.logo ? <img src={team.logo} alt={team.teamName} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} /> : team.teamName.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.25rem', color: 'var(--text-primary)' }}>{team.teamName}</h3>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>@{team.username}</p>
+                    </div>
+                  </div>
+                  
+                  <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <FiUsers /> {team.members?.length || 0} Members
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <FiFolder /> {team.projects?.length || 0} Projects
+                    </div>
+                  </div>
+                  
+                  <div style={{ marginTop: 'auto' }}>
+                    <Button variant="outline" style={{ width: '100%' }} onClick={() => navigate(`/teams/${team.username}`)}>Open Team</Button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 

@@ -1,5 +1,5 @@
 import { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import AuthContext from '../context/AuthContext';
 import styles from './Auth.module.css'; // Reusing form styles
@@ -7,6 +7,8 @@ import styles from './Auth.module.css'; // Reusing form styles
 const CreateProject = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const teamId = searchParams.get('teamId');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -32,7 +34,8 @@ const CreateProject = () => {
         tags: formData.tags.split(',').map(tag => tag.trim())
       };
       
-      const { data } = await axios.post('/api/projects', submitData);
+      const endpoint = teamId ? `/api/teams/${teamId}/projects` : '/api/projects';
+      const { data } = await axios.post(endpoint, submitData);
       
       navigate(`/project/${data._id}`);
     } catch (err) {
@@ -45,7 +48,7 @@ const CreateProject = () => {
   return (
     <div className={styles.authContainer} style={{ minHeight: 'auto', paddingTop: '2rem' }}>
       <div className={`${styles.authCard} card`} style={{ maxWidth: '600px' }}>
-        <h1 className={styles.title}>Create New Project</h1>
+        <h1 className={styles.title}>{teamId ? 'Create Team Project' : 'Create New Project'}</h1>
         <p className={styles.subtitle}>Set up a new space for your idea.</p>
         
         {error && <div className={styles.error}>{error}</div>}

@@ -40,6 +40,11 @@ const ProjectSchema = new mongoose.Schema({
       default: 'Member'
     }
   }],
+  team: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Team',
+    default: null
+  },
   workspace: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Workspace'
