@@ -10,11 +10,13 @@ import ProjectPage from './pages/ProjectPage';
 import Workspace from './pages/Workspace';
 import Profile from './pages/Profile';
 import Discovery from './pages/Discovery';
+import MyProjects from './pages/MyProjects';
 import CompleteProfile from './pages/CompleteProfile';
 import CreateTeam from './pages/CreateTeam';
 import TeamProfile from './pages/TeamProfile';
 import Teams from './pages/Teams';
 import UserProfile from './pages/UserProfile';
+import Collaborators from './pages/Collaborators';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useContext(AuthContext);
@@ -62,6 +64,16 @@ function App() {
             } 
           />
 
+          <Route 
+            path="/collaborators" 
+            element={
+              <PrivateRoute>
+                <Navbar />
+                <Collaborators />
+              </PrivateRoute>
+            } 
+          />
+
           {/* Standard Protected Routes */}
           <Route 
             path="/*" 
@@ -71,6 +83,7 @@ function App() {
                 <main className="container" style={{ marginTop: '2rem', paddingBottom: '4rem' }}>
                   <Routes>
                     <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/projects" element={<MyProjects />} />
                     <Route path="/discovery" element={<Discovery />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/profile/:username" element={<UserProfile />} />

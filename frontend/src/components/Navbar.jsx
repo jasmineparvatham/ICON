@@ -63,8 +63,9 @@ const Navbar = () => {
           <div className={styles.navLinks}>
             <Link to="/dashboard" className={`${styles.navLink} ${isActive('/dashboard') ? styles.active : ''}`}>Home</Link>
             <Link to="/discovery" className={`${styles.navLink} ${isActive('/discovery') ? styles.active : ''}`}>Discover</Link>
-            <Link to="/dashboard" className={`${styles.navLink} ${isActive('/projects') ? styles.active : ''}`}>My Projects</Link>
-            <Link to="/dashboard" className={`${styles.navLink} ${isActive('/teams') ? styles.active : ''}`}>Teams</Link>
+            <Link to="/projects" className={`${styles.navLink} ${isActive('/projects') ? styles.active : ''}`}>My Projects</Link>
+            <Link to="/collaborators" className={`${styles.navLink} ${isActive('/collaborators') ? styles.active : ''}`}>Collaborators</Link>
+            <Link to="/teams" className={`${styles.navLink} ${isActive('/teams') ? styles.active : ''}`}>Teams</Link>
           </div>
         </div>
         

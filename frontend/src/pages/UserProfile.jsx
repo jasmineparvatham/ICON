@@ -24,19 +24,33 @@ const UserProfile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       setLoading(true);
+      setError('');
+      
+      let fetchedUser = null;
       try {
         const { data: uData } = await axios.get(`/api/users/profile/${username}`);
         setProfileUser(uData);
-        
-        const { data: pData } = await axios.get(`/api/projects?user=${uData._id}`);
-        setProjects(pData);
+        fetchedUser = uData;
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load profile');
+        setLoading(false);
+        return; // Don't fetch projects if user profile fails
+      }
+      
+      try {
+        if (fetchedUser) {
+          const { data: pData } = await axios.get(`/api/projects?user=${fetchedUser._id}`);
+          setProjects(pData);
+        }
+      } catch (err) {
+        console.error('Failed to load projects for user', err);
+        // Continue rendering even if projects fail
       } finally {
         setLoading(false);
       }
     };
-    fetchProfile();
+    
+    if (username) fetchProfile();
   }, [username]);
 
   const handleSendCollab = async (e) => {

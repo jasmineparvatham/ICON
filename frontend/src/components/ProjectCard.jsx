@@ -1,12 +1,31 @@
+import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiUsers, FiLock, FiGlobe, FiFolder, FiClock, FiUser, FiStar } from 'react-icons/fi';
+import { FiUsers, FiLock, FiGlobe, FiFolder, FiClock, FiUser, FiStar, FiMoreVertical, FiTrash2 } from 'react-icons/fi';
 import Badge from './ui/Badge';
 import Button from './ui/Button';
 
-const ProjectCard = ({ project, showActions = true, actionText = "Open", actionLink = null, showUpdatedTime = false, isPinned = false, onTogglePin = null }) => {
+const ProjectCard = ({ project, user, showActions = true, actionText = "Open", actionLink = null, showUpdatedTime = false, isPinned = false, onTogglePin = null, onDelete = null }) => {
   const isPublic = project.isPublic;
   const linkTo = actionLink || `/project/${project._id}`;
   const navigate = useNavigate();
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setShowMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const isOwner = user && project.creator && (
+    project.creator === user._id || 
+    project.creator._id === user._id || 
+    project.creator === user.id
+  );
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -59,6 +78,30 @@ const ProjectCard = ({ project, showActions = true, actionText = "Open", actionL
             >
               <FiStar size={18} fill={isPinned ? "currentColor" : "none"} />
             </button>
+          )}
+          {isOwner && onDelete && (
+            <div style={{ position: 'relative' }} ref={menuRef}>
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowMenu(!showMenu); }}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem', display: 'flex', alignItems: 'center' }}
+              >
+                <FiMoreVertical size={20} />
+              </button>
+              {showMenu && (
+                <div style={{
+                  position: 'absolute', top: '100%', right: '0', background: 'var(--surface-color)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '0.5rem', zIndex: 10, minWidth: '150px', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', marginTop: '0.5rem'
+                }}>
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); setShowMenu(false); onDelete(project._id); }}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', background: 'none', border: 'none', color: 'var(--danger-color)', cursor: 'pointer', borderRadius: '4px', textAlign: 'left', fontSize: '0.9rem' }}
+                    onMouseOver={(e) => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+                    onMouseOut={(e) => e.currentTarget.style.background = 'none'}
+                  >
+                    <FiTrash2 /> Delete Project
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>

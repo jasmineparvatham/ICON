@@ -49,7 +49,10 @@ const getProjects = async (req, res) => {
       };
     }
 
-    const projects = await Project.find(query).populate('creator', 'username name').sort({ createdAt: -1 });
+    const projects = await Project.find(query)
+      .populate('creator', 'username name profilePicture')
+      .populate('members.user', 'name username profilePicture')
+      .sort({ createdAt: -1 });
     res.json(projects);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -116,4 +119,33 @@ const addMember = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById, updateProject, addMember };
+const deleteProject = async (req, res) => {
+  try {
+    const project = await Project.findById(req.params.projectId);
+    if (!project) return res.status(404).json({ message: 'Project not found' });
+
+    // Only allow Creator to delete
+    if (project.creator.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Only the project creator can delete it' });
+    }
+
+    // Delete associated workspace
+    const Workspace = require('../models/Workspace');
+    await Workspace.findOneAndDelete({ project: project._id });
+
+    // If part of a team, remove from team's projects array
+    if (project.team) {
+      const Team = require('../models/Team');
+      await Team.findByIdAndUpdate(project.team, {
+        $pull: { projects: project._id }
+      });
+    }
+
+    await Project.findByIdAndDelete(req.params.projectId);
+    res.json({ message: 'Project deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject };

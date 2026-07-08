@@ -1,8 +1,12 @@
 import styles from './UI.module.css';
 
-const StatCard = ({ icon, value, label, color = 'var(--primary-color)' }) => {
+const StatCard = ({ icon, value, label, color = 'var(--primary-color)', onClick }) => {
   return (
-    <div className={styles.statCard}>
+    <div 
+      className={styles.statCard} 
+      onClick={onClick}
+      style={{ cursor: onClick ? 'pointer' : 'default', transition: 'transform 0.2s ease, box-shadow 0.2s ease' }}
+    >
       <div 
         className={styles.statIconWrapper} 
         style={{ 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { FiUsers, FiLock, FiGlobe, FiFolder, FiSettings, FiX } from 'react-icons/fi';
@@ -18,21 +19,39 @@ const ProjectPage = () => {
   const [settingsForm, setSettingsForm] = useState(null);
 
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [inviteMessage, setInviteMessage] = useState('');
+  const [joinMessage, setJoinMessage] = useState('');
+  const [sendingJoin, setSendingJoin] = useState(false);
+  const [outgoingRequests, setOutgoingRequests] = useState([]);
 
   const fetchProject = async () => {
     try {
-        const { data } = await axios.get(`/api/projects/${id}`);
-      setProject(data);
+      const projectRes = await axios.get(`/api/projects/${id}`);
+      setProject(projectRes.data);
+      
       setSettingsForm({
-        name: data.name,
-        motto: data.motto,
-        description: data.description,
-        domain: data.domain,
-        tags: data.tags.join(', '),
-        isPublic: data.isPublic
+        name: projectRes.data.name,
+        motto: projectRes.data.motto,
+        description: projectRes.data.description,
+        domain: projectRes.data.domain,
+        tags: projectRes.data.tags.join(', '),
+        isPublic: projectRes.data.isPublic
       });
+      
+      try {
+        if (user) {
+          const requestsRes = await axios.get('/api/requests/outgoing');
+          setOutgoingRequests(requestsRes.data);
+        }
+      } catch (reqError) {
+        console.error('Failed to load outgoing requests', reqError);
+        // Continue rendering Project Page
+        setOutgoingRequests([]);
+      }
+      
     } catch (error) {
       console.error('Error fetching project', error);
       navigate('/dashboard'); 
@@ -59,36 +78,38 @@ const ProjectPage = () => {
       };
       await axios.put(`/api/projects/${id}`, submitData);
       setShowSettings(false);
-      fetchProject(); // Reload project data
+      fetchProject();
     } catch (error) {
       console.error('Failed to update settings', error);
       alert('Failed to save settings');
     }
   };
 
-  const handleRequestToJoin = async () => {
+  const handleRequestToJoin = async (e) => {
+    e.preventDefault();
+    setSendingJoin(true);
     try {
-      await axios.post('/api/requests/join', { projectId: id });
+      const { data } = await axios.post('/api/requests/join', { projectId: id, message: joinMessage });
+      setOutgoingRequests(prev => [...prev, data]);
+      setShowJoinModal(false);
+      setJoinMessage('');
       alert('Join request sent!');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send request');
+    } finally {
+      setSendingJoin(false);
     }
   };
 
-  const searchUsersForInvite = async (e) => {
+  const sendInvite = async (e) => {
     e.preventDefault();
+    if (!selectedUser) return alert('Please select a user');
     try {
-      const { data } = await axios.get(`/api/users?search=${searchQuery}`);
-      setSearchResults(data);
-    } catch (error) {
-      console.error('Error searching users', error);
-    }
-  };
-
-  const sendInvite = async (targetUserId) => {
-    try {
-      await axios.post('/api/requests/invite', { projectId: id, targetUserId });
+      await axios.post('/api/requests/invite', { projectId: id, targetUserId: selectedUser._id, message: inviteMessage });
       alert('Invite sent!');
+      setShowInviteModal(false);
+      setSelectedUser(null);
+      setInviteMessage('');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send invite');
     }
@@ -97,7 +118,7 @@ const ProjectPage = () => {
   if (loading) return <div>Loading...</div>;
   if (!project) return <div>Project not found</div>;
 
-  const isMember = project.members.some(m => m.user._id === user?._id);
+  const isMember = user && project.members.some(m => m.user?._id === user._id || m.user === user._id);
   const isAdmin = project.creator._id === user?._id || project.members.some(m => m.user._id === user?._id && m.role === 'Admin');
   
   const handleAddMemberClick = () => {
@@ -107,7 +128,7 @@ const ProjectPage = () => {
   return (
     <div className={styles.projectPage}>
       {/* Settings Modal */}
-      {showSettings && (
+      {showSettings && createPortal(
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="card" style={{ width: '90%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
@@ -144,34 +165,92 @@ const ProjectPage = () => {
               <button type="submit" className="btn btn-primary" style={{ marginTop: '1rem' }}>Save Changes</button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Invite Modal */}
-      {showInviteModal && (
+      {showInviteModal && createPortal(
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="card" style={{ width: '90%', maxWidth: '500px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
               <h2>Add Member</h2>
               <button className="btn btn-secondary" onClick={() => setShowInviteModal(false)}><FiX /></button>
             </div>
-            <div style={{ marginBottom: '2rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Search User</label>
-              <UserAutocomplete 
-                value={searchQuery}
-                onSelect={(user) => {
-                  if (user) {
-                    sendInvite(user._id);
-                    setSearchQuery('');
-                  }
-                }}
-              />
-            </div>
+            <form onSubmit={sendInvite}>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Search User</label>
+                {selectedUser ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                    <span>{selectedUser.name || selectedUser.username}</span>
+                    <button type="button" onClick={() => setSelectedUser(null)} className="btn btn-secondary" style={{ padding: '0.25rem 0.5rem' }}>Change</button>
+                  </div>
+                ) : (
+                  <UserAutocomplete 
+                    value={searchQuery}
+                    onSelect={(user) => {
+                      if (user) {
+                        setSelectedUser(user);
+                        setSearchQuery('');
+                      }
+                    }}
+                  />
+                )}
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Message</label>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+                  Tell the invited user what your project is building, what role you're looking for, and why you'd like them to join.
+                </p>
+                <textarea 
+                  value={inviteMessage}
+                  onChange={(e) => setInviteMessage(e.target.value)}
+                  required
+                  rows="3"
+                  placeholder="e.g., We're building an autonomous drone simulation platform and are looking for a backend developer."
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)', resize: 'vertical' }}
+                ></textarea>
+              </div>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Send Invite</button>
+            </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-
+      {/* Join Request Modal */}
+      {showJoinModal && createPortal(
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem', overflowY: 'auto' }}>
+          <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+              <h2 style={{ margin: 0 }}>Request to Join {project.name}</h2>
+              <button className="btn btn-secondary" onClick={() => setShowJoinModal(false)} disabled={sendingJoin} style={{ padding: '0.5rem' }}><FiX /></button>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+              Send a request to the project owner. Introduce yourself and explain why you'd be a good fit!
+            </p>
+            <form onSubmit={handleRequestToJoin}>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <textarea 
+                  rows="4" 
+                  placeholder="Hi! I have experience in robotics and I'd love to contribute..."
+                  value={joinMessage}
+                  onChange={e => setJoinMessage(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)', resize: 'vertical' }}
+                ></textarea>
+              </div>
+              <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowJoinModal(false)} disabled={sendingJoin}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={sendingJoin}>
+                  {sendingJoin ? 'Sending...' : 'Send Request'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
 
       <div className={`${styles.headerCard} card`}>
         <div className={styles.headerTop}>
@@ -197,9 +276,13 @@ const ProjectPage = () => {
             <Link to={`/project/${project._id}/workspace`} className="btn btn-primary">
               <FiFolder /> Enter Workspace
             </Link>
-          ) : (
-            <button className="btn btn-primary" onClick={handleRequestToJoin}>Request to Join</button>
-          )}
+          ) : user ? (
+            outgoingRequests.some(r => r.type === 'Join' && r.receiverProject === project._id) ? (
+              <button className="btn btn-secondary" disabled>Request Pending</button>
+            ) : (
+              <button className="btn btn-primary" onClick={() => setShowJoinModal(true)}>Request to Join</button>
+            )
+          ) : null}
           {isAdmin && (
             <button className="btn btn-secondary" onClick={() => setShowSettings(true)}>
               <FiSettings /> Settings

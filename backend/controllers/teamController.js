@@ -182,6 +182,16 @@ const createTeamProject = async (req, res) => {
       members: [{ user: req.user._id, role: 'Admin' }]
     });
 
+    const Workspace = require('../models/Workspace');
+    const workspace = await Workspace.create({
+      project: project._id,
+      notes: [],
+      resources: []
+    });
+
+    project.workspace = workspace._id;
+    await project.save();
+
     // Add project to team's projects array
     req.team.projects.push(project._id);
     await req.team.save();

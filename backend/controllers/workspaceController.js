@@ -3,11 +3,18 @@ const Project = require('../models/Project');
 
 const getWorkspaceByProjectId = async (req, res) => {
   try {
-    const workspace = await Workspace.findOne({ project: req.params.projectId })
+    let workspace = await Workspace.findOne({ project: req.params.projectId })
       .populate('notes.createdBy', 'username name')
       .populate('resources.uploadedBy', 'username name');
 
-    if (!workspace) return res.status(404).json({ message: 'Workspace not found' });
+    if (!workspace) {
+      workspace = await Workspace.create({
+        project: req.params.projectId,
+        notes: [],
+        resources: []
+      });
+      await Project.findByIdAndUpdate(req.params.projectId, { workspace: workspace._id });
+    }
     
     res.json(workspace);
   } catch (error) {

@@ -13,24 +13,24 @@ const Discovery = () => {
   const { user } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
+  const initialTab = searchParams.get('tab') || 'projects';
   
-  const [activeTab, setActiveTab] = useState('projects'); // projects, users
+  const [activeTab, setActiveTab] = useState(initialTab); // projects, users, teams
   const [projects, setProjects] = useState([]);
   const [users, setUsers] = useState([]);
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    let isCurrent = true;
     const fetchResults = async () => {
       setProjects([]);
       setUsers([]);
       setTeams([]);
       setLoading(true);
       try {
-        // Fetch projects - only public projects for discovery
         const { data: projData } = await axios.get('/api/projects?discover=true');
         
-        // Filter public projects that match query
         const filteredProjects = projData.filter(p => {
           if (!p.isPublic) return false;
           const searchStr = query.toLowerCase();
@@ -41,24 +41,35 @@ const Discovery = () => {
             (p.tags && p.tags.some(t => t.toLowerCase().includes(searchStr)))
           );
         });
-        setProjects(filteredProjects);
 
-        // Fetch users
         const { data: userData } = await axios.get(`/api/users?search=${query}`);
-        setUsers(userData);
-
-        // Fetch teams
         const { data: teamData } = await axios.get(`/api/teams/search?search=${query}`);
-        setTeams(teamData);
+
+        if (isCurrent) {
+          setProjects(filteredProjects);
+          setUsers(userData);
+          setTeams(teamData);
+          setLoading(false);
+        }
       } catch (error) {
         console.error('Error fetching discovery results', error);
-      } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     };
     
-    if (user) fetchResults();
+    if (user) {
+      fetchResults();
+    }
+
+    return () => { isCurrent = false; };
   }, [query, user]);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['projects', 'users', 'teams'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   return (
     <div className={styles.discoveryContainer}>

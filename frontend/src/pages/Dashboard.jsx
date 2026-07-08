@@ -62,15 +62,30 @@ const Dashboard = () => {
       } else {
         const { data } = await axios.post(`/api/users/pin/${projectId}`);
         setUser(data);
-        showToast('Project pinned');
+        showToast('Project pinned!');
       }
-    } catch (error) {
-      if (error.response?.status === 400) {
-        showToast(error.response.data.message);
-      } else {
-        console.error('Failed to toggle pin', error);
-        showToast('Error updating pin status');
+    } catch (err) {
+      console.error('Failed to toggle pin status', err);
+      showToast('Failed to update pinned status');
+    }
+  };
+
+  const handleDeleteProject = async (projectId) => {
+    if (!window.confirm('Are you sure you want to delete this project? This will permanently delete the workspace and cannot be undone.')) return;
+    
+    try {
+      await axios.delete(`/api/projects/${projectId}`);
+      setProjects(prev => prev.filter(p => p._id !== projectId));
+      
+      // Update pinned projects list in user if deleted
+      if (user.pinnedProjects?.includes(projectId)) {
+        const updatedPinned = user.pinnedProjects.filter(id => id !== projectId);
+        setUser({ ...user, pinnedProjects: updatedPinned });
       }
+      showToast('Project deleted successfully');
+    } catch (err) {
+      console.error('Failed to delete project', err);
+      showToast('Failed to delete project');
     }
   };
 
@@ -92,14 +107,33 @@ const Dashboard = () => {
       </div>
 
       <div className={styles.statsGrid}>
-        <StatCard icon={<FiFolder />} value={projects.length} label="Active Projects" color="var(--primary-color)" />
-        <StatCard icon={<FiUsers />} value={Math.max(0, collaboratorsCount)} label="Collaborators" color="var(--success-color)" />
         <StatCard 
-            icon={<FiActivity />} 
-            label="Pending Invitations" 
-            value={pendingRequestsCount} 
-            trend="+1 this week" 
-          />
+          icon={<FiFolder />} 
+          value={projects.length} 
+          label="Active Projects" 
+          color="var(--primary-color)" 
+          onClick={() => navigate('/projects')}
+        />
+        <StatCard 
+          icon={<FiUsers />} 
+          value={Math.max(0, collaboratorsCount)} 
+          label="Collaborators" 
+          color="var(--success-color)" 
+          onClick={() => navigate('/collaborators')}
+        />
+        <StatCard 
+          icon={<FiUsers />} 
+          value={teams.length} 
+          label="Teams" 
+          color="var(--warning-color)" 
+          onClick={() => navigate('/teams')}
+        />
+        <StatCard 
+          icon={<FiActivity />} 
+          label="Pending Invitations" 
+          value={pendingRequestsCount} 
+          trend="+1 this week" 
+        />
       </div>
 
       <div className={styles.contentLayout}>
@@ -117,6 +151,8 @@ const Dashboard = () => {
                   <ProjectCard 
                     key={project._id} 
                     project={project} 
+                    user={user}
+                    onDelete={handleDeleteProject}
                     actionText="Open Workspace" 
                     actionLink={`/project/${project._id}/workspace`} 
                     showUpdatedTime={true} 
@@ -180,16 +216,18 @@ const Dashboard = () => {
             <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>No other recent projects.</div>
           ) : (
             <div className={styles.projectGrid}>
-              {recentProjectsList.slice(0, 4).map(project => (
-                <ProjectCard 
-                  key={project._id} 
-                  project={project} 
-                  actionText="Open Workspace" 
-                  actionLink={`/project/${project._id}/workspace`} 
-                  showUpdatedTime={true} 
-                  isPinned={false}
-                  onTogglePin={handleTogglePin}
-                />
+              {recentProjectsList.map(project => (
+                  <ProjectCard 
+                    key={project._id} 
+                    project={project} 
+                    user={user}
+                    onDelete={handleDeleteProject}
+                    actionText="Open Workspace" 
+                    actionLink={`/project/${project._id}/workspace`} 
+                    showUpdatedTime={true} 
+                    isPinned={user.pinnedProjects?.includes(project._id)}
+                    onTogglePin={handleTogglePin}
+                  />
               ))}
             </div>
           )}
@@ -207,7 +245,7 @@ const Dashboard = () => {
                 <div className={styles.actionIcon} style={{ color: 'var(--success-color)', background: 'rgba(16, 185, 129, 0.1)' }}><FiSearch /></div>
                 <span>Discover Projects</span>
               </button>
-              <button className={styles.actionItem} onClick={() => navigate('/discovery?q=users')}>
+              <button className={styles.actionItem} onClick={() => navigate('/discovery?tab=users')}>
                 <div className={styles.actionIcon} style={{ color: 'var(--warning-color)', background: 'rgba(245, 158, 11, 0.1)' }}><FiUsers /></div>
                 <span>Discover People</span>
               </button>

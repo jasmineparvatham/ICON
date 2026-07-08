@@ -1,7 +1,8 @@
 import { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { FiUsers, FiFolder, FiGlobe, FiLock, FiSettings, FiPlus, FiSend } from 'react-icons/fi';
+import { FiUsers, FiFolder, FiGlobe, FiLock, FiSettings, FiPlus, FiSend, FiX } from 'react-icons/fi';
 import AuthContext from '../context/AuthContext';
 import Avatar from '../components/ui/Avatar';
 import Badge from '../components/ui/Badge';
@@ -20,6 +21,7 @@ const TeamProfile = () => {
   const [team, setTeam] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [outgoingRequests, setOutgoingRequests] = useState([]);
   
   const [activeTab, setActiveTab] = useState('members'); // members, projects
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,17 +39,35 @@ const TeamProfile = () => {
   const [sendingJoin, setSendingJoin] = useState(false);
 
   useEffect(() => {
-    const fetchTeam = async () => {
+    const fetchTeamAndRequests = async () => {
       try {
-        const { data } = await axios.get(`/api/teams/${username}`);
-        setTeam(data);
+        const results = await Promise.allSettled([
+          axios.get(`/api/teams/${username}`),
+          user ? axios.get('/api/requests/outgoing') : Promise.resolve({ data: [] })
+        ]);
+        
+        const teamResult = results[0];
+        const reqResult = results[1];
+
+        if (teamResult.status === 'fulfilled') {
+          setTeam(teamResult.value.data);
+          setError('');
+        } else {
+          setError(teamResult.reason.response?.data?.message || 'Team not found');
+        }
+
+        if (reqResult.status === 'fulfilled') {
+          setOutgoingRequests(reqResult.value.data);
+        } else {
+          console.error('Failed to fetch outgoing requests:', reqResult.reason);
+        }
       } catch (err) {
-        setError(err.response?.data?.message || 'Team not found');
+        setError('Error fetching team profile');
       } finally {
         setLoading(false);
       }
     };
-    fetchTeam();
+    fetchTeamAndRequests();
   }, [username]);
 
   useEffect(() => {
@@ -133,7 +153,9 @@ const TeamProfile = () => {
     e.preventDefault();
     setSendingJoin(true);
     try {
-      await axios.post(`/api/teams/${team._id}/join-request`, { message: joinMessage });
+      const res = await axios.post(`/api/teams/${team._id}/join-request`, { message: joinMessage });
+      // Update local state instantly so UI shows pending
+      setOutgoingRequests(prev => [...prev, res.data]);
       setShowJoinModal(false);
       setJoinMessage('');
       alert('Join request sent to team owner!');
@@ -144,13 +166,29 @@ const TeamProfile = () => {
     }
   };
 
+  const handleDeleteProject = async (projectId) => {
+    if (!window.confirm('Are you sure you want to delete this project? This will permanently delete the workspace and cannot be undone.')) return;
+    
+    try {
+      await axios.delete(`/api/projects/${projectId}`);
+      // Remove project from local team state
+      setTeam(prev => ({
+        ...prev,
+        projects: prev.projects.filter(p => p._id !== projectId)
+      }));
+    } catch (err) {
+      console.error('Failed to delete project', err);
+      alert('Failed to delete project');
+    }
+  };
+
   if (loading) return <div style={{ textAlign: 'center', padding: '4rem' }}>Loading team profile...</div>;
   if (error) return <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--danger-color)' }}>{error}</div>;
   if (!team) return null;
 
   const isOwner = user && team.owner._id === user._id;
-  const isMember = user && team.members.some(m => m.user._id === user._id);
-  const isAdmin = isOwner || (isMember && team.members.find(m => m.user._id === user._id)?.role === 'Admin');
+  const isMember = user && team.members.some(m => m.user?._id === user._id || m.user === user._id);
+  const isAdmin = isOwner || (isMember && team.members.find(m => m.user?._id === user._id || m.user === user._id)?.role === 'Admin');
 
   return (
     <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
@@ -179,9 +217,13 @@ const TeamProfile = () => {
                   setShowEditModal(true);
                 }}>Edit Team</Button>
               )}
-              {!isMember && team.visibility === 'Public' && user && (
-                <Button variant="primary" onClick={() => setShowJoinModal(true)}>Request to Join</Button>
-              )}
+              {isOwner || isAdmin ? null : isMember ? null : user && team.visibility === 'Public' ? (
+                outgoingRequests.some(r => r.type === 'Join' && r.receiverTeam === team._id) ? (
+                  <Button variant="secondary" disabled>Request Pending</Button>
+                ) : (
+                  <Button variant="primary" onClick={() => setShowJoinModal(true)}>Request to Join</Button>
+                )
+              ) : null}
             </div>
           </div>
           
@@ -265,7 +307,7 @@ const TeamProfile = () => {
                 </div>
               ) : (
                 team.projects.map(project => (
-                  <ProjectCard key={project._id} project={project} />
+                  <ProjectCard key={project._id} project={project} user={user} onDelete={handleDeleteProject} />
                 ))
               )}
             </div>
@@ -274,7 +316,7 @@ const TeamProfile = () => {
       </div>
 
       {/* Invite Modal */}
-      {showInviteModal && (
+      {showInviteModal && createPortal(
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
             <h2 style={{ marginTop: 0, color: 'var(--text-primary)', marginBottom: '1.5rem' }}>Invite to Team</h2>
@@ -301,6 +343,9 @@ const TeamProfile = () => {
                 
                 <div style={{ marginBottom: '1.5rem' }}>
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Message</label>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+                    Tell the invited user what your team is building, what role you're looking for, and why you'd like them to join.
+                  </p>
                   <textarea 
                     value={inviteMessage}
                     onChange={(e) => setInviteMessage(e.target.value)}
@@ -320,11 +365,12 @@ const TeamProfile = () => {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Edit Modal */}
-      {showEditModal && (
+      {showEditModal && createPortal(
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div className="card" style={{ width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', padding: '2rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
@@ -390,12 +436,13 @@ const TeamProfile = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Join Request Modal */}
-      {showJoinModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+      {showJoinModal && createPortal(
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem', overflowY: 'auto' }}>
           <div className="card" style={{ width: '100%', maxWidth: '500px', padding: '2rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
               <h2 style={{ margin: 0 }}>Request to Join {team.teamName}</h2>
@@ -423,7 +470,8 @@ const TeamProfile = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

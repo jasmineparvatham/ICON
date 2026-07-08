@@ -11,6 +11,8 @@ const Workspace = () => {
   const { user } = useContext(AuthContext);
   const [workspace, setWorkspace] = useState(null);
   const [activeTab, setActiveTab] = useState('notes'); 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   
   // Chat state
   const [messages, setMessages] = useState([]);
@@ -29,10 +31,18 @@ const Workspace = () => {
 
   const fetchWorkspace = async () => {
     try {
-        const { data } = await axios.get(`/api/projects/${id}/workspace`);
+      const { data } = await axios.get(`/api/projects/${id}/workspace`);
       setWorkspace(data);
+      setError('');
     } catch (error) {
       console.error('Error fetching workspace', error);
+      if (error.response?.status === 404) {
+        setError('Workspace is being initialized by the server. Please ensure the backend is running the latest code and refresh.');
+      } else {
+        setError(error.response?.data?.message || 'Error fetching workspace');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -135,7 +145,26 @@ const Workspace = () => {
     }
   };
 
-  if (!workspace) return <div>Loading workspace...</div>;
+  if (loading) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading workspace...</div>;
+  if (error) {
+    return (
+      <div style={{ padding: '4rem 2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
+        <h2 style={{ color: 'var(--danger-color)', marginBottom: '1rem' }}>Workspace Not Found</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', lineHeight: '1.6' }}>{error}</p>
+        {error.includes('initialized') && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+            <button className="btn btn-primary" onClick={() => { setLoading(true); fetchWorkspace(); }}>
+              Retry Initialization
+            </button>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              Note: If this persists, your local backend server is likely running outdated code. Please restart it.
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (!workspace) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Workspace unavailable.</div>;
 
   return (
     <div className={styles.workspaceContainer}>

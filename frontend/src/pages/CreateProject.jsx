@@ -4,11 +4,11 @@ import axios from 'axios';
 import AuthContext from '../context/AuthContext';
 import styles from './Auth.module.css'; // Reusing form styles
 
-const CreateProject = () => {
+const CreateProject = ({ modalTeamId }) => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const teamId = searchParams.get('teamId');
+  const teamId = modalTeamId || searchParams.get('teamId');
   const [formData, setFormData] = useState({
     name: '',
     description: '',

@@ -6,7 +6,17 @@ const getMyRequests = async (req, res) => {
   try {
     const requests = await Request.find({ receiverUser: req.user._id, status: 'Pending' })
       .populate('sender', 'username name profilePicture')
-      .populate('receiverProject', 'name');
+      .populate('receiverProject', 'name')
+      .populate('receiverTeam', 'teamName');
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const getMyOutgoingRequests = async (req, res) => {
+  try {
+    const requests = await Request.find({ sender: req.user._id, status: 'Pending' });
     res.json(requests);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -14,7 +24,7 @@ const getMyRequests = async (req, res) => {
 };
 
 const sendJoinRequest = async (req, res) => {
-  const { projectId } = req.body;
+  const { projectId, message } = req.body;
   try {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ message: 'Project not found' });
@@ -35,7 +45,8 @@ const sendJoinRequest = async (req, res) => {
       sender: req.user._id,
       receiverUser: project.creator, // the admin handles it
       receiverProject: projectId,
-      type: 'Join'
+      type: 'Join',
+      message
     });
 
     await Notification.create({
@@ -52,7 +63,7 @@ const sendJoinRequest = async (req, res) => {
 };
 
 const sendInvite = async (req, res) => {
-  const { projectId, targetUserId } = req.body;
+  const { projectId, targetUserId, message } = req.body;
   try {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ message: 'Project not found' });
@@ -72,7 +83,8 @@ const sendInvite = async (req, res) => {
       sender: req.user._id,
       receiverUser: targetUserId,
       receiverProject: projectId,
-      type: 'Invite'
+      type: 'Invite',
+      message
     });
 
     await Notification.create({
@@ -170,4 +182,7 @@ const respondToRequest = async (req, res) => {
   }
 };
 
-module.exports = { getMyRequests, sendJoinRequest, sendInvite, sendCollabRequest, respondToRequest };
+module.exports = {
+  getMyRequests,
+  getMyOutgoingRequests,
+  sendJoinRequest, sendInvite, sendCollabRequest, respondToRequest };
