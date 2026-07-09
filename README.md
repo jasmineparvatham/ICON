@@ -1,4 +1,4 @@
-# ICON — Idea Connect
+# ICON — Idea CONect
 
 ## Problem
 Students and project teams often manage collaboration, communication, documentation, and workflows across disconnected tools. Moving between different platforms for chat, task tracking, and file sharing creates friction and scatters important project context.
