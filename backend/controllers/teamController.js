@@ -61,15 +61,18 @@ const getTeamByUsername = async (req, res) => {
 
 const searchTeams = async (req, res) => {
   try {
+    const escapedQuery = req.query.search ? req.query.search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') : '';
+    const searchRegex = new RegExp('\\b' + escapedQuery, 'i');
+
     const keyword = req.query.search ? {
       $and: [
         { visibility: 'Public' },
         {
           $or: [
-            { teamName: { $regex: req.query.search, $options: 'i' } },
-            { username: { $regex: req.query.search, $options: 'i' } },
-            { domain: { $regex: req.query.search, $options: 'i' } },
-            { description: { $regex: req.query.search, $options: 'i' } }
+            { teamName: { $regex: searchRegex } },
+            { username: { $regex: searchRegex } },
+            { domain: { $regex: searchRegex } },
+            { description: { $regex: searchRegex } }
           ]
         }
       ]
@@ -103,7 +106,7 @@ const deleteTeam = async (req, res) => {
 
 const inviteMember = async (req, res) => {
   try {
-    const { username, message } = req.body;
+    const { username, message, role } = req.body;
     const targetUser = await User.findOne({ username: username.toLowerCase() });
     
     if (!targetUser) return res.status(404).json({ message: 'User not found' });
@@ -128,7 +131,8 @@ const inviteMember = async (req, res) => {
       receiverUser: targetUser._id,
       receiverTeam: req.team._id,
       type: 'TeamInvite',
-      message: message || `Invited you to join team ${req.team.teamName}`
+      message: message || `Invited you to join team ${req.team.teamName}`,
+      role: role || 'Member'
     });
 
     res.status(201).json(invite);
@@ -157,7 +161,7 @@ const respondToInvite = async (req, res) => {
     if (action === 'Accept') {
       const team = await Team.findById(invite.receiverTeam._id);
       if (!team.members.find(m => m.user.toString() === req.user._id.toString())) {
-        team.members.push({ user: req.user._id, role: 'Member' });
+        team.members.push({ user: req.user._id, role: invite.role || 'Member' });
         await team.save();
       }
     }
@@ -172,6 +176,12 @@ const createTeamProject = async (req, res) => {
   try {
     const { name, description, motto, domain, tags, isPublic } = req.body;
 
+    const projectMembers = req.team.members.map(m => {
+      let projectRole = 'Member';
+      if (m.role === 'Owner' || m.role === 'Admin') projectRole = 'Admin';
+      return { user: m.user, role: projectRole };
+    });
+
     const project = await Project.create({
       name,
       description,
@@ -179,9 +189,9 @@ const createTeamProject = async (req, res) => {
       domain,
       tags,
       isPublic,
-      creator: req.user._id, // User creating it
-      team: req.team._id, // Associated team
-      members: [{ user: req.user._id, role: 'Admin' }]
+      creator: req.team.owner, // Team Owner becomes Project Owner
+      team: req.team._id,
+      members: projectMembers
     });
 
     const Workspace = require('../models/Workspace');

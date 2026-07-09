@@ -31,6 +31,11 @@ const RequestSchema = new mongoose.Schema({
   message: {
     type: String,
     default: ''
+  },
+  role: {
+    type: String,
+    enum: ['Admin', 'Lead', 'Editor', 'Member', 'Viewer'],
+    default: 'Member'
   }
 }, { timestamps: true });
 

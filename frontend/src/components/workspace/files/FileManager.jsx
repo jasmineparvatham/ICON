@@ -4,8 +4,9 @@ import { FiFolder, FiFile, FiUploadCloud, FiTrash2, FiDownload, FiSearch, FiFilt
 import Button from '../../ui/Button';
 import Avatar from '../../ui/Avatar';
 import EmptyState from '../../ui/EmptyState';
+import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 
-const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUpload }) => {
+const FileManager = ({ project, legacyResources, userRole, currentUser, uploading, onLegacyUpload }) => {
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,8 +37,8 @@ const FileManager = ({ project, legacyResources, userRole, uploading, onLegacyUp
     fetchFiles();
   }, [project._id, legacyResources]);
 
-  const canEdit = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead' || userRole === 'Editor' || userRole === 'Member';
-  const canDelete = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead';
+  const canEdit = hasPermission(currentUser, project, PERMISSIONS.EDIT_FILES);
+  const canDelete = hasPermission(currentUser, project, PERMISSIONS.DELETE_RESOURCES);
 
   const handleDelete = async (fileId, isLegacy) => {
     if (isLegacy) {

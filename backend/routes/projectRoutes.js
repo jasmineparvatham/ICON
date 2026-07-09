@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities, getProjectOverview } = require('../controllers/projectController');
+const { createProject, getProjects, getProjectById, updateProject, addMember, updateMemberRole, removeMember, deleteProject, getProjectActivities, getProjectOverview } = require('../controllers/projectController');
 const { protect } = require('../middleware/auth');
-const { checkRole } = require('../middleware/rbac');
+const { checkPermission } = require('../middleware/rbac');
 
 router.route('/')
   .post(protect, createProject)
@@ -12,11 +12,15 @@ router.route('/:id')
   .get(protect, getProjectById);
 
 router.route('/:projectId')
-  .put(protect, checkRole(['Admin', 'Lead']), updateProject)
+  .put(protect, checkPermission('EDIT_PROJECT'), updateProject)
   .delete(protect, deleteProject);
 
 router.route('/:projectId/members')
-  .post(protect, checkRole(['Admin', 'Lead']), addMember);
+  .post(protect, checkPermission('MANAGE_MEMBERS'), addMember);
+
+router.route('/:projectId/members/:memberId')
+  .put(protect, checkPermission('MANAGE_MEMBERS'), updateMemberRole)
+  .delete(protect, checkPermission('MANAGE_MEMBERS'), removeMember);
 
 const { createTask, getProjectTasks } = require('../controllers/taskController');
 
@@ -24,7 +28,7 @@ router.route('/:projectId/activities').get(protect, getProjectActivities);
 router.route('/:projectId/overview').get(protect, getProjectOverview);
 
 router.route('/:projectId/tasks')
-  .post(protect, checkRole(['Admin', 'Lead']), createTask)
+  .post(protect, checkPermission('CREATE_TASK'), createTask)
   .get(protect, getProjectTasks);
 
 const documentRoutes = require('./documentRoutes');

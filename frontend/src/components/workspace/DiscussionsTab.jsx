@@ -3,10 +3,11 @@ import axios from 'axios';
 import { FiMessageCircle, FiTrash2, FiSend, FiCornerUpLeft, FiX } from 'react-icons/fi';
 import Avatar from '../ui/Avatar';
 import Button from '../ui/Button';
+import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 
 const emojis = ['👍', '❤️', '😂', '🎉', '🚀', '🔥'];
 
-const DiscussionsTab = ({ project, currentUser, userRole }) => {
+const DiscussionsTab = ({ project, currentUser }) => {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
   const [loading, setLoading] = useState(true);
@@ -143,7 +144,7 @@ const DiscussionsTab = ({ project, currentUser, userRole }) => {
                 </span>
               </div>
               
-              {(isMe || ['Owner', 'Admin'].includes(userRole)) && (
+              {(isMe || hasPermission(currentUser, project, PERMISSIONS.DELETE_RESOURCES)) && (
                 <button 
                   onClick={() => handleDeleteComment(comment._id)}
                   style={{ background: 'none', border: 'none', color: 'var(--danger-color)', cursor: 'pointer' }}

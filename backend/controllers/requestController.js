@@ -63,7 +63,7 @@ const sendJoinRequest = async (req, res) => {
 };
 
 const sendInvite = async (req, res) => {
-  const { projectId, targetUserId, message } = req.body;
+  const { projectId, targetUserId, message, role } = req.body;
   try {
     const project = await Project.findById(projectId);
     if (!project) return res.status(404).json({ message: 'Project not found' });
@@ -84,7 +84,8 @@ const sendInvite = async (req, res) => {
       receiverUser: targetUserId,
       receiverProject: projectId,
       type: 'Invite',
-      message
+      message,
+      role: role || 'Member'
     });
 
     await Notification.create({
@@ -166,8 +167,16 @@ const respondToRequest = async (req, res) => {
         
         const alreadyMember = project.members.some(m => m.user.toString() === newUserId.toString());
         if (!alreadyMember) {
-          project.members.push({ user: newUserId, role: 'Member' });
+          const assignedRole = request.type === 'Invite' && request.role ? request.role : 'Member';
+          project.members.push({ user: newUserId, role: assignedRole });
           await project.save();
+          
+          const Activity = require('../models/Activity');
+          await Activity.create({
+            project: project._id,
+            user: newUserId,
+            action: `joined project as ${assignedRole}`
+          });
         }
       }
       request.status = 'Accepted';

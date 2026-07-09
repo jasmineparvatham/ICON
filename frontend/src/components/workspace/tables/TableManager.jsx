@@ -7,6 +7,7 @@ import SkeletonCard from '../../ui/Skeleton';
 import ErrorHandler from '../../ui/ErrorHandler';
 import TableEditor from './TableEditor';
 import EmptyState from '../../ui/EmptyState';
+import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 
 const TableManager = ({ project, currentUser, userRole }) => {
   const [tables, setTables] = useState([]);
@@ -23,7 +24,7 @@ const TableManager = ({ project, currentUser, userRole }) => {
   // Active Table State
   const [activeTableId, setActiveTableId] = useState(null);
 
-  const canManage = ['Admin', 'Owner', 'Lead'].includes(userRole);
+  const canManage = hasPermission(currentUser, project, PERMISSIONS.EDIT_TABLES);
 
   useEffect(() => {
     fetchTables();

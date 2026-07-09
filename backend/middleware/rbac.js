@@ -1,22 +1,14 @@
 const Project = require('../models/Project');
+const { hasPermission } = require('../utils/permissions');
 
-const checkRole = (roles) => {
+const checkPermission = (permission) => {
   return async (req, res, next) => {
     try {
       const project = await Project.findById(req.params.projectId || req.body.projectId);
       if (!project) return res.status(404).json({ message: 'Project not found' });
 
-      // If user is creator, they have Admin access by default
-      if (project.creator.toString() === req.user._id.toString()) {
-        return next();
-      }
-
-      const member = project.members.find(m => m.user.toString() === req.user._id.toString());
-      if (!member) {
-        return res.status(403).json({ message: 'Not a member of this project' });
-      }
-
-      if (!roles.includes(member.role)) {
+      // Use the centralized hasPermission utility
+      if (!hasPermission(req.user, project, permission)) {
         return res.status(403).json({ message: 'Insufficient permissions' });
       }
 
@@ -27,4 +19,4 @@ const checkRole = (roles) => {
   };
 };
 
-module.exports = { checkRole };
+module.exports = { checkPermission };

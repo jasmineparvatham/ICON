@@ -10,7 +10,8 @@ const globalSearch = async (req, res) => {
     return res.json({ users: [], teams: [], projects: [], documents: [], tasks: [] });
   }
 
-  const regex = new RegExp(query, 'i');
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp('\\b' + escapedQuery, 'i');
 
   try {
     const [users, teams, projects, documents, tasks] = await Promise.all([

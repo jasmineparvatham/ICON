@@ -38,6 +38,13 @@ const ProjectSchema = new mongoose.Schema({
       type: String,
       enum: ['Admin', 'Lead', 'Editor', 'Member', 'Viewer'],
       default: 'Member'
+    },
+    permissions: [{
+      type: String
+    }],
+    joinedAt: {
+      type: Date,
+      default: Date.now
     }
   }],
   team: {

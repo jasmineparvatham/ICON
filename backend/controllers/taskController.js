@@ -73,16 +73,16 @@ const updateTask = async (req, res) => {
 
     // Validate permission for updating
     const project = await Project.findById(task.project);
-    const isOwner = project.creator.toString() === req.user._id.toString();
-    const member = project.members.find(m => m.user.toString() === req.user._id.toString());
-    const role = isOwner ? 'Owner' : (member ? member.role : 'Viewer');
+    const { hasPermission } = require('../utils/permissions');
+    
+    const canManageTasks = hasPermission(req.user, project, 'MANAGE_TASKS');
 
-    if (role === 'Viewer') {
-      return res.status(403).json({ message: 'Viewers cannot update tasks' });
-    }
+    if (!canManageTasks) {
+      if (!hasPermission(req.user, project, 'UPDATE_ASSIGNED_TASKS')) {
+        return res.status(403).json({ message: 'Insufficient permissions' });
+      }
 
-    // Members can only update status if they are assigned to the task
-    if (role === 'Member') {
+      // Members can only update status if they are assigned to the task
       if (task.assignedTo && task.assignedTo.toString() !== req.user._id.toString()) {
         return res.status(403).json({ message: 'Members can only update their assigned tasks' });
       }
@@ -135,6 +135,12 @@ const deleteTask = async (req, res) => {
   try {
     const task = await Task.findById(taskId);
     if (!task) return res.status(404).json({ message: 'Task not found' });
+
+    const project = await Project.findById(task.project);
+    const { hasPermission } = require('../utils/permissions');
+    if (!hasPermission(req.user, project, 'MANAGE_TASKS')) {
+      return res.status(403).json({ message: 'Insufficient permissions' });
+    }
 
     await Task.findByIdAndDelete(taskId);
 

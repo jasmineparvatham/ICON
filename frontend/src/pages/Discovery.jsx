@@ -35,14 +35,17 @@ const Discovery = () => {
       try {
         const { data: projData } = await axios.get('/api/projects?discover=true');
         
+        const escapedQuery = query ? query.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') : '';
+        const searchRegex = new RegExp('\\b' + escapedQuery, 'i');
+
         const filteredProjects = projData.filter(p => {
           if (!p.isPublic) return false;
-          const searchStr = query.toLowerCase();
+          if (!query) return true;
           return (
-            (p.name && p.name.toLowerCase().includes(searchStr)) ||
-            (p.motto && p.motto.toLowerCase().includes(searchStr)) ||
-            (p.description && p.description.toLowerCase().includes(searchStr)) ||
-            (p.tags && p.tags.some(t => t.toLowerCase().includes(searchStr)))
+            (p.name && searchRegex.test(p.name)) ||
+            (p.motto && searchRegex.test(p.motto)) ||
+            (p.description && searchRegex.test(p.description)) ||
+            (p.tags && p.tags.some(t => searchRegex.test(t)))
           );
         });
 

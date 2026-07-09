@@ -3,12 +3,15 @@ const Task = require('../models/Task');
 const Notification = require('../models/Notification');
 
 const searchUsers = async (req, res) => {
+  const escapedQuery = req.query.search ? req.query.search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') : '';
+  const searchRegex = new RegExp('\\b' + escapedQuery, 'i');
+
   const keyword = req.query.search ? {
     $or: [
-      { name: { $regex: req.query.search, $options: 'i' } },
-      { username: { $regex: req.query.search, $options: 'i' } },
-      { domain: { $regex: req.query.search, $options: 'i' } },
-      { bio: { $regex: req.query.search, $options: 'i' } }
+      { name: { $regex: searchRegex } },
+      { username: { $regex: searchRegex } },
+      { domain: { $regex: searchRegex } },
+      { bio: { $regex: searchRegex } }
     ]
   } : {};
 

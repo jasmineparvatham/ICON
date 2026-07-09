@@ -5,6 +5,7 @@ import Button from '../../ui/Button';
 import Avatar from '../../ui/Avatar';
 import EmptyState from '../../ui/EmptyState';
 import DocumentEditor from './DocumentEditor';
+import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
 
 const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
   const [documents, setDocuments] = useState([]);
@@ -33,8 +34,8 @@ const DocumentManager = ({ project, legacyNotes, userRole, currentUser }) => {
     fetchDocuments();
   }, [project._id, legacyNotes]);
 
-  const canEdit = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead' || userRole === 'Editor' || userRole === 'Member';
-  const canDelete = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead';
+  const canEdit = hasPermission(currentUser, project, PERMISSIONS.EDIT_DOCUMENT);
+  const canDelete = hasPermission(currentUser, project, PERMISSIONS.MANAGE_DOCUMENTATION);
 
   const handleDelete = async (docId, isLegacy) => {
     if (isLegacy) {

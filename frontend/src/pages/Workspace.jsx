@@ -272,6 +272,7 @@ const Workspace = () => {
               project={project} 
               legacyResources={workspace.resources} 
               userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'}
+              currentUser={user}
               uploading={uploading}
             />
           )}
@@ -289,7 +290,7 @@ const Workspace = () => {
             <DiscussionsTab project={project} currentUser={user} userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} />
           )}
           {activeTab === 'members' && (
-            <MembersTab project={project} />
+            <MembersTab project={project} onProjectUpdate={fetchWorkspace} />
           )}
           {activeTab === 'activity' && (
             <ActivityTab activities={activities} />

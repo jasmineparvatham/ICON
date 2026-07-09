@@ -128,7 +128,7 @@ const Navbar = () => {
                     <div style={{ marginBottom: '1rem' }}>
                       <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Teams</h4>
                       {searchResults.teams.map(t => (
-                        <Link key={t._id} to={`/team/${t.username}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                        <Link key={t._id} to={`/teams/${t.username}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
                           <Avatar src={t.logo} name={t.teamName} size="sm" shape="square" />
                           <span>{t.teamName}</span>
                         </Link>
@@ -139,7 +139,7 @@ const Navbar = () => {
                     <div style={{ marginBottom: '1rem' }}>
                       <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Projects</h4>
                       {searchResults.projects.map(p => (
-                        <Link key={p._id} to={`/workspace/${p._id}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                        <Link key={p._id} to={`/project/${p._id}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
                           <div style={{ fontWeight: '500' }}>{p.name}</div>
                         </Link>
                       ))}
@@ -149,7 +149,7 @@ const Navbar = () => {
                     <div style={{ marginBottom: '1rem' }}>
                       <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Documents</h4>
                       {searchResults.documents.map(d => (
-                        <Link key={d._id} to={`/workspace/${d.project}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                        <Link key={d._id} to={`/project/${d.project}`} onClick={() => setSearchResults(null)} style={{ display: 'block', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
                           <div style={{ fontWeight: '500' }}>📄 {d.title}</div>
                         </Link>
                       ))}
@@ -159,7 +159,7 @@ const Navbar = () => {
                     <div style={{ marginBottom: '1rem' }}>
                       <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Tasks</h4>
                       {searchResults.tasks.map(t => (
-                        <Link key={t._id} to={`/workspace/${t.project}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
+                        <Link key={t._id} to={`/project/${t.project}`} onClick={() => setSearchResults(null)} style={{ display: 'flex', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text-primary)', padding: '0.5rem', borderRadius: '4px', cursor: 'pointer' }} className={styles.dropdownItem}>
                           <div style={{ fontWeight: '500' }}>✅ {t.title}</div>
                           <Badge variant="secondary">{t.status}</Badge>
                         </Link>

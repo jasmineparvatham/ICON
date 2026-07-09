@@ -37,6 +37,7 @@ const TeamProfile = () => {
   });
   const [inviteUsername, setInviteUsername] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
+  const [inviteRole, setInviteRole] = useState('Member');
   const [inviteStatus, setInviteStatus] = useState('');
   const [joinMessage, setJoinMessage] = useState('');
   const [sendingJoin, setSendingJoin] = useState(false);
@@ -141,7 +142,8 @@ const TeamProfile = () => {
     try {
       await axios.post(`/api/teams/${team._id}/invite`, {
         username: inviteUsername,
-        message: inviteMessage
+        message: inviteMessage,
+        role: inviteRole
       });
       setInviteStatus('success');
       setTimeout(() => {
@@ -149,6 +151,7 @@ const TeamProfile = () => {
         setInviteStatus('');
         setInviteUsername('');
         setInviteMessage('');
+        setInviteRole('Member');
       }, 2000);
     } catch (err) {
       setInviteStatus(err.response?.data?.message || 'Failed to send invite');
@@ -410,6 +413,18 @@ const TeamProfile = () => {
                   />
                 </div>
                 
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Role</label>
+                  <select 
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value)}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="Admin">Admin</option>
+                    <option value="Member">Member</option>
+                  </select>
+                </div>
+
                 <div style={{ marginBottom: '1.5rem' }}>
                   <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Message</label>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>

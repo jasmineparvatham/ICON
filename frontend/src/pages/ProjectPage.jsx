@@ -7,6 +7,7 @@ import AuthContext from '../context/AuthContext';
 import UserAutocomplete from '../components/UserAutocomplete';
 import ErrorHandler from '../components/ui/ErrorHandler';
 import Skeleton, { SkeletonCard } from '../components/ui/Skeleton';
+import { hasPermission, PERMISSIONS } from '../utils/permissions';
 import styles from './ProjectPage.module.css';
 
 const ProjectPage = () => {
@@ -27,6 +28,7 @@ const ProjectPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
   const [inviteMessage, setInviteMessage] = useState('');
+  const [inviteRole, setInviteRole] = useState('Member');
   const [joinMessage, setJoinMessage] = useState('');
   const [sendingJoin, setSendingJoin] = useState(false);
   const [outgoingRequests, setOutgoingRequests] = useState([]);
@@ -115,11 +117,12 @@ const ProjectPage = () => {
     e.preventDefault();
     if (!selectedUser) return alert('Please select a user');
     try {
-      await axios.post('/api/requests/invite', { projectId: id, targetUserId: selectedUser._id, message: inviteMessage });
+      await axios.post('/api/requests/invite', { projectId: id, targetUserId: selectedUser._id, message: inviteMessage, role: inviteRole });
       alert('Invite sent!');
       setShowInviteModal(false);
       setSelectedUser(null);
       setInviteMessage('');
+      setInviteRole('Member');
     } catch (error) {
       alert(error.response?.data?.message || 'Failed to send invite');
     }
@@ -164,7 +167,8 @@ const ProjectPage = () => {
   );
 
   const isMember = user && project.members.some(m => m.user?._id === user._id || m.user === user._id);
-  const isAdmin = project.creator._id === user?._id || project.members.some(m => m.user._id === user?._id && m.role === 'Admin');
+  const canManageMembers = hasPermission(user, project, PERMISSIONS.MANAGE_MEMBERS);
+  const canEditProject = hasPermission(user, project, PERMISSIONS.EDIT_PROJECT);
   
   const handleAddMemberClick = () => {
     setShowInviteModal(true);
@@ -241,6 +245,20 @@ const ProjectPage = () => {
                     }}
                   />
                 )}
+              </div>
+              <div style={{ marginBottom: '1.5rem' }}>
+                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Role</label>
+                <select 
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value)}
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', color: 'var(--text-primary)' }}
+                >
+                  <option value="Admin">Admin</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Editor">Editor</option>
+                  <option value="Member">Member</option>
+                  <option value="Viewer">Viewer</option>
+                </select>
               </div>
               <div style={{ marginBottom: '1.5rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Message</label>
@@ -330,7 +348,7 @@ const ProjectPage = () => {
               <button className="btn btn-primary" onClick={() => setShowJoinModal(true)}>Request to Join</button>
             )
           ) : null}
-          {isAdmin && (
+          {canEditProject && (
             <button className="btn btn-secondary" onClick={() => setShowSettings(true)}>
               <FiSettings /> Settings
             </button>
@@ -389,12 +407,12 @@ const ProjectPage = () => {
                 </div>
               ))}
             </div>
-            {isAdmin && (
+            {canManageMembers && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <button className={`btn btn-secondary ${styles.addMemberBtn}`} onClick={handleAddMemberClick}>
                   Add Member
                 </button>
-                {!project.team && project.members.length > 1 && (
+                {!project.team && project.members.length > 1 && canEditProject && (
                   <button className="btn btn-primary" onClick={() => navigate(`/teams/new?convertProjectId=${project._id}`)}>
                     Convert to Team
                   </button>

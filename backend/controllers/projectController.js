@@ -124,6 +124,69 @@ const addMember = async (req, res) => {
   }
 };
 
+const updateMemberRole = async (req, res) => {
+  try {
+    const { projectId, memberId } = req.params;
+    const { role } = req.body;
+    
+    const project = await Project.findById(projectId);
+    if (!project) return res.status(404).json({ message: 'Project not found' });
+    
+    const member = project.members.find(m => m.user.toString() === memberId);
+    if (!member) return res.status(404).json({ message: 'Member not found' });
+    
+    member.role = role;
+    await project.save();
+
+    await Activity.create({
+      project: projectId,
+      user: req.user._id,
+      action: `changed a member's role to ${role}`
+    });
+
+    const Notification = require('../models/Notification');
+    await Notification.create({
+      user: memberId,
+      content: `${req.user.name} changed your role to ${role} in ${project.name}`,
+      type: 'System',
+      relatedId: project._id
+    });
+
+    res.json(project.members);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+const removeMember = async (req, res) => {
+  try {
+    const { projectId, memberId } = req.params;
+    const project = await Project.findById(projectId);
+    if (!project) return res.status(404).json({ message: 'Project not found' });
+
+    project.members = project.members.filter(m => m.user.toString() !== memberId);
+    await project.save();
+
+    await Activity.create({
+      project: projectId,
+      user: req.user._id,
+      action: `removed a member from the project`
+    });
+
+    const Notification = require('../models/Notification');
+    await Notification.create({
+      user: memberId,
+      content: `${req.user.name} removed you from ${project.name}`,
+      type: 'System',
+      relatedId: project._id
+    });
+
+    res.json(project.members);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
 const deleteProject = async (req, res) => {
   try {
     const project = await Project.findById(req.params.projectId);
@@ -188,4 +251,4 @@ const getProjectOverview = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, deleteProject, getProjectActivities, getProjectOverview };
+module.exports = { createProject, getProjects, getProjectById, updateProject, addMember, updateMemberRole, removeMember, deleteProject, getProjectActivities, getProjectOverview };

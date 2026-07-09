@@ -6,8 +6,12 @@ import Button from '../../ui/Button';
 import TaskColumn from './TaskColumn';
 import CreateTaskModal from './CreateTaskModal';
 import EditTaskModal from './EditTaskModal';
+import { hasPermission, PERMISSIONS } from '../../../utils/permissions';
+import AuthContext from '../../../context/AuthContext';
+import { useContext } from 'react';
 
 const TaskBoard = ({ project, userRole }) => {
+  const { user } = useContext(AuthContext);
   const [tasks, setTasks] = useState({
     'Todo': [],
     'In Progress': [],
@@ -85,7 +89,7 @@ const TaskBoard = ({ project, userRole }) => {
 
   if (loading) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading tasks...</div>;
 
-  const canManageTasks = userRole === 'Admin' || userRole === 'Owner' || userRole === 'Lead';
+  const canManageTasks = hasPermission(user, project, PERMISSIONS.CREATE_TASK);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
