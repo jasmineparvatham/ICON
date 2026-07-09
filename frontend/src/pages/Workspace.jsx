@@ -78,53 +78,6 @@ const Workspace = () => {
 
 
 
-  const handleAddNote = async (title, content) => {
-    try {
-      await axios.post(`/api/projects/${id}/workspace/notes`, { title, content });
-      fetchWorkspace();
-      socketRef.current.emit('trigger_workspace_refresh', id);
-    } catch (error) {
-      console.error('Failed to add note', error);
-    }
-  };
-
-  const handleUpdateNote = async (noteId, title, content) => {
-    try {
-      await axios.put(`/api/projects/${id}/workspace/notes`, { noteId, title, content });
-      fetchWorkspace();
-      socketRef.current.emit('trigger_workspace_refresh', id);
-    } catch (error) {
-      console.error('Failed to update note', error);
-    }
-  };
-
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('file', file);
-
-    setUploading(true);
-    try {
-      const config = { headers: { 'Content-Type': 'multipart/form-data' } };
-      const { data: uploadData } = await axios.post('/api/upload', formData, config);
-      
-      await axios.post(`/api/projects/${id}/workspace/resources`, {
-        name: uploadData.name,
-        url: uploadData.url,
-        type: uploadData.type
-      });
-
-      fetchWorkspace();
-      socketRef.current.emit('trigger_workspace_refresh', id);
-    } catch (error) {
-      console.error('Failed to upload file', error);
-      alert('Upload failed. Ensure backend is running and limit is 10MB.');
-    } finally {
-      setUploading(false);
-    }
-  };
 
   if (error) return <ErrorHandler error={error} onRetry={fetchWorkspace} fullHeight />;
   if (loading) {

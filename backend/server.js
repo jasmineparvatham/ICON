@@ -72,12 +72,9 @@ const Message = require('./models/Message');
 
 // Socket.io setup
 io.on('connection', (socket) => {
-  console.log('A user connected:', socket.id);
-
   socket.on('join_channel', async ({ projectId, channelId }) => {
     const room = `${projectId}_${channelId}`;
     socket.join(room);
-    console.log(`User joined channel room: ${room}`);
     
     try {
       const messages = await Message.find({ chatChannel: channelId, chatModel: 'ChatChannel' })
@@ -114,12 +111,10 @@ io.on('connection', (socket) => {
   socket.on('leave_channel', ({ projectId, channelId }) => {
     const room = `${projectId}_${channelId}`;
     socket.leave(room);
-    console.log(`User left channel room: ${room}`);
   });
 
   socket.on('send_message', async (data) => {
     try {
-      console.log('Received send_message:', data);
       const User = require('./models/User');
       const Project = require('./models/Project');
       const ChatChannel = require('./models/ChatChannel');
@@ -213,7 +208,6 @@ io.on('connection', (socket) => {
   });
   
   socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
   });
 });
 

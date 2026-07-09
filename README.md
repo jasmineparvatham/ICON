@@ -1,116 +1,176 @@
-# ICON – Idea-CONnect Platform
+# ICON - Idea Collaboration Network
 
-A full-scale MERN stack collaborative project management platform combining the best features of GitHub, Discord, and WhatsApp.
+## Overview
+ICON (Idea Collaboration Network) is a full-stack collaborative project management platform designed to empower teams to build, manage, and communicate efficiently. It provides a centralized workspace architecture where teams can create projects, assign tasks, share dynamic documentation, and collaborate using powerful role-based access control (RBAC). 
 
-## Implementation
+With a rich integration of real-time chat channels, collaborative tables, and Kanban boards, ICON ensures seamless team synergy from the brainstorming phase all the way to project delivery.
 
-The platform was built systematically from the ground up, ensuring a clean modular architecture and robust real-time capabilities. Below is the step-by-step implementation procedure detailing every major file and system introduced.
+---
 
-### Step 1: Initial Project & Environment Setup
-- **Objective:** Establish the foundation for a MERN stack application.
-- **Actions Taken:**
-  - Initialized two separate directories: `frontend` (React + Vite) and `backend` (Node.js + Express).
-  - Configured `package.json` files for both environments to handle essential dependencies: `mongoose`, `express`, `socket.io`, `bcryptjs`, and `jsonwebtoken` on the backend, and `axios`, `react-router-dom`, `socket.io-client`, and `react-icons` on the frontend.
-  - Set up the MongoDB connection (`mongodb://127.0.0.1:27017/icon_platform`) via `backend/config/db.js`.
-  - Secured environments using `.env` for the `JWT_SECRET` and MongoDB URI.
+## Features
+- **Authentication & Security:** Secure JWT-based authentication and protected API routes.
+- **User Profiles & Discovery:** Search for collaborators, discover public projects, and manage personal portfolios.
+- **Team Management:** Create teams, assign roles, and onboard members via a streamlined workflow.
+- **Project & Workspace Architecture:** Dedicated isolated workspaces for every project.
+- **Task Management:** Interactive Kanban boards (To Do, In Progress, Review, Done) with drag-and-drop support.
+- **Documentation System:** Rich text editors to create, update, and manage project notes and documentation.
+- **File Management:** Secure file uploads, resource sharing, and storage tracking.
+- **Collaborative Tables:** Spreadsheet-like tables integrated directly into the workspace for data management.
+- **Real-time Communication Channels:** 
+  - Multiple chat channels per project.
+  - Dedicated Discussion threads.
+  - Instant socket-based message delivery.
+- **Notifications & Activity Tracking:** Stay updated with real-time push notifications and a comprehensive project activity timeline.
+- **Advanced RBAC:** Strict Role-Based Access Control enforcing permissions at both the project and channel levels.
 
-### Step 2: Backend Architecture & Database Schema Design
-- **Objective:** Create strict schemas to maintain relational data integrity.
-- **Files Added:**
-  - `backend/models/User.js`: Schema for user profiles, credentials, and roles.
-  - `backend/models/Project.js`: Schema linking creators, public/private tags, and member access roles (Admin, Lead, Editor, Member, Viewer).
-  - `backend/models/Message.js`: Schema for persistent chat tracking, utilizing `chatId` and `chatModel` to differentiate between Project chats and User DMs.
-  - `backend/models/Notification.js` & `Request.js`: Schemas for handling team invitations, join requests, and system alerts.
+---
 
-### Step 3: API Routing and Business Logic (Controllers)
-- **Objective:** Handle core business logic securely via RESTful APIs.
-- **Files Added:**
-  - `backend/routes/authRoutes.js` & `backend/controllers/authController.js`: Handled user registration, login, password hashing, and JWT generation.
-  - `backend/routes/projectRoutes.js` & `projectController.js`: Logic for creating projects, fetching personal dashboards (filtering by ownership), and serving public discovery lists.
-  - `backend/routes/workspaceRoutes.js` & `workspaceController.js`: Logic for creating shared notes and updating resource links.
-  - `backend/routes/requestRoutes.js` & `requestController.js`: Managed the flow of sending project invites and accepting/rejecting join requests.
-  - **Security Middleware:** `backend/middleware/auth.js` (JWT verification) and `rbac.js` (Role-Based Access Control ensuring only Admins can edit project settings).
+## Technology Stack
 
-### Step 4: Frontend Design System & Global State Management
-- **Objective:** Build a responsive, highly modern UI and persist authentication state.
-- **Files Added:**
-  - `frontend/src/index.css`: Designed a complete "Glassmorphism" dark-theme design system. Established global CSS variables for a curated color palette, typography, and reusable utility classes to avoid relying on external libraries.
-  - `frontend/src/context/AuthContext.jsx`: Implemented the Context API to globally store the logged-in user and token, utilizing `localStorage` to keep users logged in across sessions.
-  - `frontend/src/App.jsx`: Configured `react-router-dom` to handle routing, ensuring protected components redirect to the Login page if unauthenticated.
+### Frontend
+- **Framework:** React.js
+- **Build Tool:** Vite
+- **Styling:** CSS Modules / TailwindCSS
+- **Real-time:** Socket.io-client
+- **State & Routing:** Context API, React Router DOM
 
-### Step 5: Frontend Pages and Interactive Components
-- **Objective:** Build the interactive user interface.
-- **Files Added:**
-  - `frontend/src/components/Navbar.jsx`: Global navigation featuring an interactive Notification dropdown panel and a global search router.
-  - `frontend/src/pages/Dashboard.jsx`: A personalized landing page displaying active metrics and project cards specifically linked to the logged-in user.
-  - `frontend/src/pages/Discovery.jsx`: A search interface fetching `isPublic: true` projects and rendering user networking profiles.
-  - `frontend/src/pages/ProjectPage.jsx`: The gateway interface to a project, featuring a live "Invite Member" search dropdown and a "Settings" configuration modal for Admins.
-  - `frontend/src/pages/Profile.jsx`: Inline profile editing capabilities enabling users to update their bio and skills dynamically.
+### Backend
+- **Runtime:** Node.js
+- **Framework:** Express.js
+- **Database:** MongoDB (via Mongoose)
+- **Real-time Engine:** Socket.io
+- **Authentication:** JSON Web Tokens (JWT) & bcryptjs
+- **File Uploads:** Multer
 
-### Step 6: Real-time Workspace Collaboration (Socket.io)
-- **Objective:** Enable instant team collaboration without page reloads.
-- **Implementation inside `Workspace.jsx` and `server.js`:**
-  - **Persistent Chat:** On mount, the frontend emits a `join_project` event. The backend instantly fetches historical chat messages from MongoDB and emits `load_messages` to populate the chat window. Every new message sent triggers a `Message.create()` database save before broadcasting.
-  - **WhatsApp-Style UI:** The chat interface was styled via `Workspace.module.css` to feature right-aligned green bubbles for the sender and left-aligned dark bubbles for team members, with sender names explicitly rendered and auto-scrolling enforced via `useRef`.
-  - **Live Synchronization:** Added event listeners for `trigger_workspace_refresh`. When a user successfully uploads a file or creates a note, it signals the backend to broadcast a refresh event to all other users currently in the project room, instantly updating their Notes and Files views.
+---
 
-### Step 7: File Upload System
-- **Objective:** Allow team members to share documents securely.
-- **Implementation:**
-  - Added `backend/routes/uploadRoutes.js`.
-  - Configured `multer` middleware to parse `multipart/form-data` and save files locally to the `backend/uploads` directory.
-  - Configured Express (`app.use('/uploads', express.static)`) to serve these files directly to the frontend via clickable URLs mapped in the MongoDB workspace resource array.
+## System Architecture
 
-### Complete Directory Structure
+ICON operates on a decoupled client-server architecture, prioritizing real-time synchronization and secure data access:
+
+```mermaid
+graph TD
+    Client[React Frontend] -->|REST API / HTTP| API[Express API Gateway]
+    Client -->|WebSockets| Socket[Socket.io Server]
+    
+    API --> Auth[Authentication Service]
+    API --> RBAC[Authorization / RBAC Middleware]
+    API --> Controllers[Resource Controllers]
+    
+    Socket --> RoomMgr[Channel & Room Manager]
+    
+    Controllers --> DB[(MongoDB)]
+    RoomMgr --> DB
+```
+
+1. **Frontend:** React consumes RESTful endpoints for CRUD operations and establishes a persistent WebSocket connection for live updates (chat, notifications).
+2. **Backend Services:** Express routes incoming HTTP traffic through strict authentication and RBAC middleware before reaching the controllers.
+3. **Database:** MongoDB stores relational-like data utilizing Mongoose schemas with deep population strategies for Workspaces, Projects, and Teams.
+
+---
+
+## Role-Based Access Control (RBAC)
+ICON features a robust 6-tier RBAC system ensuring that users only have access to authorized resources.
+
+- **Owner:** Full project control, including deletion and advanced settings.
+- **Admin:** Can manage members, create channels, and oversee all workspace modules.
+- **Lead:** Can manage tasks, documentation, and guide team workflows.
+- **Editor:** Can create and edit content (tasks, files, tables) within the workspace.
+- **Member:** Can view the workspace and participate in communication channels.
+- **Viewer:** Read-only access to the workspace.
+
+*Permissions are strictly verified at the backend middleware level before any database transaction.*
+
+---
+
+## Project Structure
 
 ```text
 ICON51/
-├── backend/
-│   ├── config/
-│   │   └── db.js
-│   ├── controllers/
-│   │   ├── authController.js
-│   │   ├── projectController.js
-│   │   ├── requestController.js
-│   │   └── workspaceController.js
-│   ├── middleware/
-│   │   ├── auth.js
-│   │   └── rbac.js
-│   ├── models/
-│   │   ├── Message.js
-│   │   ├── Notification.js
-│   │   ├── Project.js
-│   │   ├── Request.js
-│   │   ├── User.js
-│   │   └── Workspace.js
-│   ├── routes/
-│   │   ├── authRoutes.js
-│   │   ├── projectRoutes.js
-│   │   ├── requestRoutes.js
-│   │   ├── uploadRoutes.js
-│   │   └── workspaceRoutes.js
-│   ├── uploads/
-│   ├── .env
-│   ├── package.json
-│   └── server.js
-├── frontend/
+├── backend/                  # Node.js / Express Server
+│   ├── config/               # Database and environment configurations
+│   ├── controllers/          # Business logic and request handling
+│   ├── middleware/           # JWT verification and RBAC enforcement
+│   ├── models/               # Mongoose schemas
+│   ├── routes/               # API endpoints
+│   ├── utils/                # Helper functions
+│   └── server.js             # Application entry point & Socket server
+│
+├── frontend/                 # React Application
+│   ├── public/               # Static assets
 │   ├── src/
-│   │   ├── components/
-│   │   │   └── Navbar.jsx
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Discovery.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Profile.jsx
-│   │   │   ├── ProjectPage.jsx
-│   │   │   └── Workspace.jsx
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── package.json
-│   └── vite.config.js
-├── Project_Report.md
-└── Project_Report.docx
+│   │   ├── components/       # Reusable UI components & Workspace modules
+│   │   ├── context/          # React Context (Auth, Theme)
+│   │   ├── pages/            # Page-level components
+│   │   └── App.jsx           # Main routing layer
 ```
+
+---
+
+## Installation Guide
+
+### Prerequisites
+- Node.js (v18 or higher)
+- MongoDB (Local instance or MongoDB Atlas)
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/yourusername/ICON.git
+cd ICON
+```
+
+### 2. Backend Setup
+```bash
+cd backend
+npm install
+```
+Configure your `.env` file (see Environment Variables below).
+```bash
+npm start
+```
+*The backend will run on `http://localhost:5000`.*
+
+### 3. Frontend Setup
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+*The frontend will run on `http://localhost:5173`.*
+
+---
+
+## Environment Variables
+Create a `.env` file in the `backend/` directory with the following keys. **Never commit this file to version control.**
+
+```env
+PORT=
+MONGO_URI=
+JWT_SECRET=
+NODE_ENV=
+```
+
+---
+
+## Screenshots
+
+*(Placeholders for future portfolio screenshots)*
+
+- **Dashboard:** `[Insert Dashboard Image]`
+- **Workspace Overview:** `[Insert Workspace Image]`
+- **Kanban Task Board:** `[Insert Task Board Image]`
+- **Real-time Communication:** `[Insert Chat/Channels Image]`
+- **RBAC Settings:** `[Insert RBAC Config Image]`
+
+---
+
+## Future Scope
+- **OAuth Integration:** Sign in with Google / GitHub.
+- **Video Conferencing:** Built-in WebRTC video channels.
+- **Advanced Analytics:** Burndown charts and productivity metrics.
+- **Mobile Application:** React Native client for on-the-go collaboration.
+
+---
+
+## License
+Distributed under the MIT License. See `LICENSE` for more information.
