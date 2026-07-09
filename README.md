@@ -177,7 +177,10 @@ ICON/
 ### Team Collaboration
 ![Team Collaboration 1](ICONFLOWSCREENSHOTS/teamcollab1.png)
 
-![Team Collaboration 2](ICONFLOWSCREENSHOTS/teamcollab2.png)
+![Team Collaboration 2]
+<p align="center">
+  <img src="ICONFLOWSCREENSHOTS/teamcollab2.png" width="700"/>
+</p>
 
 ## Future Scope
 
