@@ -1,121 +1,111 @@
-# ICON - Idea Collaboration Network
+# ICON — Idea Connect
 
-## Overview
-ICON (Idea Collaboration Network) is a full-stack collaborative project management platform designed to empower teams to build, manage, and communicate efficiently. It provides a centralized workspace architecture where teams can create projects, assign tasks, share dynamic documentation, and collaborate using powerful role-based access control (RBAC). 
+## Problem
+Students and project teams often manage collaboration, communication, documentation, and workflows across disconnected tools. Moving between different platforms for chat, task tracking, and file sharing creates friction and scatters important project context.
 
-With a rich integration of real-time chat channels, collaborative tables, and Kanban boards, ICON ensures seamless team synergy from the brainstorming phase all the way to project delivery.
+## Solution
+ICON provides a unified environment where users can discover collaborators, create teams, manage projects, organize resources, and communicate within dedicated workspaces.
 
----
+## Core Modules
+
+### Collaboration
+- User discovery
+- Teams
+- Invitations
+- Collaboration requests
+
+### Project Management
+- Project workspaces
+- Task management
+- Documentation
+- File management
+- Collaborative tables
+
+### Communication
+- Chat channels
+- Discussions
+- Notifications
+
+### Security
+- Authentication
+- Role-Based Access Control
 
 ## Features
-- **Authentication & Security:** Secure JWT-based authentication and protected API routes.
-- **User Profiles & Discovery:** Search for collaborators, discover public projects, and manage personal portfolios.
-- **Team Management:** Create teams, assign roles, and onboard members via a streamlined workflow.
-- **Project & Workspace Architecture:** Dedicated isolated workspaces for every project.
-- **Task Management:** Interactive Kanban boards (To Do, In Progress, Review, Done) with drag-and-drop support.
-- **Documentation System:** Rich text editors to create, update, and manage project notes and documentation.
-- **File Management:** Secure file uploads, resource sharing, and storage tracking.
-- **Collaborative Tables:** Spreadsheet-like tables integrated directly into the workspace for data management.
-- **Real-time Communication Channels:** 
+
+- **Authentication & Profiles:** Secure authentication using JWT-based sessions with protected API routes. Personal profiles contain skills, interests, and external links.
+- **Team Management:** Create teams, assign roles, and onboard members seamlessly.
+- **Project Workspaces:** Dedicated modular workspaces for isolated project management.
+- **Task Management:** Visual task management boards with status-based workflow and drag-and-drop organization.
+- **Documentation System:** Markdown-based documentation with live preview.
+- **File Management:** Project file management with upload tracking.
+- **Collaborative Tables:** Integrated spreadsheet-like tables for managing structured project data.
+- **Real-time Communication:** 
   - Multiple chat channels per project.
   - Dedicated Discussion threads.
   - Instant socket-based message delivery.
-- **Notifications & Activity Tracking:** Stay updated with real-time push notifications and a comprehensive project activity timeline.
-- **Advanced RBAC:** Strict Role-Based Access Control enforcing permissions at both the project and channel levels.
-
----
+- **Notifications & Tracking:** Real-time notification and activity updates across the workspace.
 
 ## Technology Stack
 
 ### Frontend
-- **Framework:** React.js
-- **Build Tool:** Vite
-- **Styling:** CSS Modules / TailwindCSS
-- **Real-time:** Socket.io-client
-- **State & Routing:** Context API, React Router DOM
+- React
+- Vite
+- React Router
+- Socket.io Client
 
 ### Backend
-- **Runtime:** Node.js
-- **Framework:** Express.js
-- **Database:** MongoDB (via Mongoose)
-- **Real-time Engine:** Socket.io
-- **Authentication:** JSON Web Tokens (JWT) & bcryptjs
-- **File Uploads:** Multer
+- Node.js
+- Express
+- Socket.io
+- JWT Authentication
+- Multer
 
----
+### Database
+- MongoDB
+- Mongoose
 
-## System Architecture
+## Engineering Highlights
 
-ICON operates on a decoupled client-server architecture, prioritizing real-time synchronization and secure data access:
+- MongoDB schema design using Mongoose references for users, teams, projects, and workspace resources
+- Modular backend architecture using controllers, routes, and models
+- Component-based React frontend architecture
+- Real-time communication using Socket.io
+- Hierarchical RBAC authorization system
+- Project-level and channel-level permission enforcement
 
-```mermaid
-graph TD
-    Client[React Frontend] -->|REST API / HTTP| API[Express API Gateway]
-    Client -->|WebSockets| Socket[Socket.io Server]
-    
-    API --> Auth[Authentication Service]
-    API --> RBAC[Authorization / RBAC Middleware]
-    API --> Controllers[Resource Controllers]
-    
-    Socket --> RoomMgr[Channel & Room Manager]
-    
-    Controllers --> DB[(MongoDB)]
-    RoomMgr --> DB
-```
+## Technical Challenges Addressed
 
-1. **Frontend:** React consumes RESTful endpoints for CRUD operations and establishes a persistent WebSocket connection for live updates (chat, notifications).
-2. **Backend Services:** Express routes incoming HTTP traffic through strict authentication and RBAC middleware before reaching the controllers.
-3. **Database:** MongoDB stores relational-like data utilizing Mongoose schemas with deep population strategies for Workspaces, Projects, and Teams.
-
----
+- Designing modular workspace architecture
+- Implementing hierarchical authorization
+- Managing isolated real-time communication rooms
+- Maintaining modular backend services
+- Connecting multiple collaboration modules into one workflow
 
 ## Role-Based Access Control (RBAC)
-ICON features a robust 6-tier RBAC system ensuring that users only have access to authorized resources.
 
-- **Owner:** Full project control, including deletion and advanced settings.
-- **Admin:** Can manage members, create channels, and oversee all workspace modules.
-- **Lead:** Can manage tasks, documentation, and guide team workflows.
-- **Editor:** Can create and edit content (tasks, files, tables) within the workspace.
-- **Member:** Can view the workspace and participate in communication channels.
-- **Viewer:** Read-only access to the workspace.
+ICON uses hierarchical authorization: Project-level permissions + Channel-level communication permissions. Permissions are enforced through backend authorization middleware and channel-level permission checks.
 
-*Permissions are strictly verified at the backend middleware level before any database transaction.*
+| Role | Responsibilities |
+|---|---|
+| **Owner** | Complete control over project settings, members, and resources. |
+| **Admin** | Manage members, channels, and workspace configuration. |
+| **Lead** | Coordinate tasks and workflow activities. |
+| **Editor** | Modify project resources such as documents, files, and tables. |
+| **Member** | Participate in collaboration and update assigned work. |
+| **Viewer** | Read-only access without modification privileges. |
 
----
+## Requirements
 
-## Project Structure
-
-```text
-ICON51/
-├── backend/                  # Node.js / Express Server
-│   ├── config/               # Database and environment configurations
-│   ├── controllers/          # Business logic and request handling
-│   ├── middleware/           # JWT verification and RBAC enforcement
-│   ├── models/               # Mongoose schemas
-│   ├── routes/               # API endpoints
-│   ├── utils/                # Helper functions
-│   └── server.js             # Application entry point & Socket server
-│
-├── frontend/                 # React Application
-│   ├── public/               # Static assets
-│   ├── src/
-│   │   ├── components/       # Reusable UI components & Workspace modules
-│   │   ├── context/          # React Context (Auth, Theme)
-│   │   ├── pages/            # Page-level components
-│   │   └── App.jsx           # Main routing layer
-```
-
----
+- Node.js
+- npm
+- MongoDB Local or MongoDB Atlas
+- Git
 
 ## Installation Guide
 
-### Prerequisites
-- Node.js (v18 or higher)
-- MongoDB (Local instance or MongoDB Atlas)
-
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/yourusername/ICON.git
+git clone https://github.com/jasmineparvatham/ICON.git
 cd ICON
 ```
 
@@ -124,25 +114,9 @@ cd ICON
 cd backend
 npm install
 ```
-Configure your `.env` file (see Environment Variables below).
-```bash
-npm start
-```
-*The backend will run on `http://localhost:5000`.*
 
-### 3. Frontend Setup
-```bash
-cd ../frontend
-npm install
-npm run dev
-```
-*The frontend will run on `http://localhost:5173`.*
-
----
-
-## Environment Variables
-Create a `.env` file in the `backend/` directory with the following keys. **Never commit this file to version control.**
-
+Create a `.env` file in the `backend/` directory. **A MongoDB connection is required.** 
+Environment variables should only list names. Secrets must never be committed.
 ```env
 PORT=
 MONGO_URI=
@@ -150,27 +124,67 @@ JWT_SECRET=
 NODE_ENV=
 ```
 
----
+Start the backend server:
+```bash
+npm start
+```
+*The backend runs on `http://localhost:5000`*
+
+### 3. Frontend Setup
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+*The frontend runs on `http://localhost:5173`*
+
+## Project Structure
+```text
+ICON/
+├── backend/                  
+│   ├── config/               
+│   ├── controllers/          
+│   ├── middleware/           
+│   ├── models/               
+│   ├── routes/               
+│   ├── utils/                
+│   └── server.js             
+│
+├── frontend/                 
+│   ├── public/               
+│   ├── src/
+│   │   ├── components/
+│   │   │   └── workspace/    
+│   │   ├── context/          
+│   │   ├── pages/            
+│   │   └── App.jsx           
+```
 
 ## Screenshots
 
-*(Placeholders for future portfolio screenshots)*
+### Dashboard
+![Dashboard](ICONFLOWSCREENSHOTS/Dashboard.png)
 
-- **Dashboard:** `[Insert Dashboard Image]`
-- **Workspace Overview:** `[Insert Workspace Image]`
-- **Kanban Task Board:** `[Insert Task Board Image]`
-- **Real-time Communication:** `[Insert Chat/Channels Image]`
-- **RBAC Settings:** `[Insert RBAC Config Image]`
+### Project Workspace
+![Project Workspace](ICONFLOWSCREENSHOTS/Projectworkspace.png)
 
----
+### Task Management
+![Task Management](ICONFLOWSCREENSHOTS/taskmanagement.png)
+
+### Communication Channels
+![Communication Channels](ICONFLOWSCREENSHOTS/communicationchannels.png)
+
+### Team Collaboration
+![Team Collaboration 1](ICONFLOWSCREENSHOTS/teamcollab1.png)
+
+![Team Collaboration 2](ICONFLOWSCREENSHOTS/teamcollab2.png)
 
 ## Future Scope
-- **OAuth Integration:** Sign in with Google / GitHub.
-- **Video Conferencing:** Built-in WebRTC video channels.
-- **Advanced Analytics:** Burndown charts and productivity metrics.
-- **Mobile Application:** React Native client for on-the-go collaboration.
 
----
+- Version history for project documentation and resources
+- Advanced analytics for project progress and activity trends
+- Enhanced collaboration workflows for larger teams
+- Mobile application support
 
 ## License
 Distributed under the MIT License. See `LICENSE` for more information.
