@@ -7,7 +7,7 @@ import { hasPermission, PERMISSIONS } from '../../utils/permissions';
 
 const emojis = ['👍', '❤️', '😂', '🎉', '🚀', '🔥'];
 
-const DiscussionsTab = ({ project, currentUser }) => {
+const DiscussionsTab = ({ project, currentUser, channel }) => {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
   const [loading, setLoading] = useState(true);
@@ -15,13 +15,22 @@ const DiscussionsTab = ({ project, currentUser }) => {
   const [replyingTo, setReplyingTo] = useState(null);
   const [hoveredComment, setHoveredComment] = useState(null);
 
+  const isCreator = String(project.creator?._id || project.creator) === String(currentUser._id);
+  const member = project.members?.find(m => String(m.user?._id || m.user) === String(currentUser._id));
+  const userRole = isCreator ? 'Owner' : (member?.role || 'Viewer');
+    
+  const canSend = ['Owner', 'Admin'].includes(userRole) || (channel?.canSendRoles ? channel.canSendRoles.includes(userRole) : true);
+
   useEffect(() => {
     fetchComments();
   }, [project._id]);
 
   const fetchComments = async () => {
     try {
-      const { data } = await axios.get(`/api/projects/${project._id}/comments`);
+      const url = channel 
+        ? `/api/projects/${project._id}/comments?channelId=${channel._id}`
+        : `/api/projects/${project._id}/comments`;
+      const { data } = await axios.get(url);
       setComments(data);
     } catch (error) {
       console.error('Error fetching comments', error);
@@ -37,6 +46,9 @@ const DiscussionsTab = ({ project, currentUser }) => {
       const payload = { content: newComment };
       if (replyingTo) {
         payload.parentComment = replyingTo._id;
+      }
+      if (channel) {
+        payload.channelId = channel._id;
       }
       
       const { data } = await axios.post(`/api/projects/${project._id}/comments`, payload);
@@ -219,8 +231,11 @@ const DiscussionsTab = ({ project, currentUser }) => {
       {/* Main Discussions Area */}
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: '0' }}>
         <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <FiMessageCircle style={{ color: 'var(--primary-color)', fontSize: '1.25rem' }} />
-          <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Project Discussions</h2>
+          <FiMessageCircle style={{ color: 'var(--secondary-color)', fontSize: '1.25rem' }} />
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{channel ? channel.title : 'Project Discussions'}</h2>
+            {channel?.description && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{channel.description}</span>}
+          </div>
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', backgroundColor: 'var(--bg-dark)' }}>
@@ -261,24 +276,30 @@ const DiscussionsTab = ({ project, currentUser }) => {
           )}
 
           <div style={{ padding: '1.5rem' }}>
-            <form onSubmit={handlePostComment} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-              <Avatar name={currentUser?.username} src={currentUser?.profilePicture} size="md" />
-              <div style={{ flex: 1 }}>
-                <textarea
-                  placeholder="Add a comment... Use @username to mention someone."
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  style={{ 
-                    width: '100%', padding: '0.75rem', borderRadius: '8px', 
-                    border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', 
-                    color: 'var(--text-primary)', minHeight: '80px', resize: 'vertical'
-                  }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
-                  <Button type="submit" variant="primary" icon={<FiSend />}>Post Comment</Button>
+            {canSend ? (
+              <form onSubmit={handlePostComment} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                <Avatar name={currentUser?.username} src={currentUser?.profilePicture} size="md" />
+                <div style={{ flex: 1 }}>
+                  <textarea
+                    placeholder="Add a comment... Use @username to mention someone."
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    style={{ 
+                      width: '100%', padding: '0.75rem', borderRadius: '8px', 
+                      border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-dark)', 
+                      color: 'var(--text-primary)', minHeight: '80px', resize: 'vertical'
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                    <Button type="submit" variant="primary" icon={<FiSend />}>Post Comment</Button>
+                  </div>
                 </div>
+              </form>
+            ) : (
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem', backgroundColor: 'var(--bg-dark)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                You do not have permission to post in this discussion space.
               </div>
-            </form>
+            )}
           </div>
 
         </div>

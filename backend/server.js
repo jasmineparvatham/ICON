@@ -17,6 +17,7 @@ const taskRoutes = require('./routes/taskRoutes');
 const searchRoutes = require('./routes/searchRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const dataTableRoutes = require('./routes/dataTableRoutes');
+const channelRoutes = require('./routes/channelRoutes');
 const path = require('path');
 
 // Load env vars
@@ -60,6 +61,7 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/tables', dataTableRoutes);
+app.use('/api', channelRoutes);
 
 // Basic Route
 app.get('/', (req, res) => {
@@ -72,13 +74,13 @@ const Message = require('./models/Message');
 io.on('connection', (socket) => {
   console.log('A user connected:', socket.id);
 
-  socket.on('join_project', async (projectId) => {
-    socket.join(projectId);
-    console.log(`User joined project chat: ${projectId}`);
+  socket.on('join_channel', async ({ projectId, channelId }) => {
+    const room = `${projectId}_${channelId}`;
+    socket.join(room);
+    console.log(`User joined channel room: ${room}`);
     
     try {
-      // Send historical messages to the user who just joined
-      const messages = await Message.find({ chatId: projectId, chatModel: 'Project' })
+      const messages = await Message.find({ chatChannel: channelId, chatModel: 'ChatChannel' })
         .populate('sender', 'username name profilePicture')
         .populate('reactions.user', 'username name')
         .populate({
@@ -87,10 +89,10 @@ io.on('connection', (socket) => {
         })
         .sort({ createdAt: 1 });
       
-      // Format messages for frontend
       const formattedMessages = messages.map(msg => ({
         _id: msg._id,
         projectId: msg.chatId,
+        channelId: msg.chatChannel,
         sender: msg.sender.username,
         senderAvatar: msg.sender.profilePicture,
         content: msg.content,
@@ -105,22 +107,48 @@ io.on('connection', (socket) => {
       
       socket.emit('load_messages', formattedMessages);
     } catch (error) {
-      console.error('Error fetching messages:', error);
+      console.error('Error fetching channel messages:', error);
     }
+  });
+
+  socket.on('leave_channel', ({ projectId, channelId }) => {
+    const room = `${projectId}_${channelId}`;
+    socket.leave(room);
+    console.log(`User left channel room: ${room}`);
   });
 
   socket.on('send_message', async (data) => {
     try {
       console.log('Received send_message:', data);
-      // Find user by username since frontend sends username as sender
       const User = require('./models/User');
+      const Project = require('./models/Project');
+      const ChatChannel = require('./models/ChatChannel');
+      const { canSendInChannel, canAccessChannel } = require('./utils/permissions');
+
       const user = await User.findOne({ username: data.sender });
       
       if (user) {
-        // Save to Database
+        const isChannel = !!data.channelId;
+        const room = isChannel ? `${data.projectId}_${data.channelId}` : data.projectId;
+
+        // Perform RBAC Checks
+        if (isChannel) {
+          const project = await Project.findById(data.projectId);
+          const channel = await ChatChannel.findById(data.channelId);
+          if (!project || !channel) return;
+          
+          if (!canAccessChannel(user, project, channel)) {
+            return socket.emit('error_message', { message: 'Channel access denied' });
+          }
+          if (!canSendInChannel(user, project, channel)) {
+            return socket.emit('error_message', { message: 'You do not have permission to send messages in this channel' });
+          }
+        }
+
         const message = await Message.create({
-          chatId: data.projectId,
-          chatModel: 'Project',
+          chatId: isChannel ? data.channelId : data.projectId,
+          chatModel: isChannel ? 'ChatChannel' : 'Project',
+          chatChannel: isChannel ? data.channelId : null,
           sender: user._id,
           content: data.content,
           parentMessage: data.parentMessage || null
@@ -136,7 +164,8 @@ io.on('connection', (socket) => {
           
         const formattedMessage = {
           _id: populatedMessage._id,
-          projectId: populatedMessage.chatId,
+          projectId: data.projectId,
+          channelId: data.channelId,
           sender: populatedMessage.sender.username,
           senderAvatar: populatedMessage.sender.profilePicture,
           content: populatedMessage.content,
@@ -149,7 +178,6 @@ io.on('connection', (socket) => {
           } : null
         };
 
-        // Mention detection
         const mentionRegex = /@(\w+)/g;
         let match;
         const mentionedUsernames = [];
@@ -171,8 +199,7 @@ io.on('connection', (socket) => {
           }
         }
         
-        // Broadcast to room
-        io.to(data.projectId).emit('receive_message', formattedMessage);
+        io.to(room).emit('receive_message', formattedMessage);
       }
     } catch (error) {
       console.error('Error saving message:', error);

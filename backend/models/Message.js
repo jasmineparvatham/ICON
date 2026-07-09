@@ -9,7 +9,12 @@ const MessageSchema = new mongoose.Schema({
   chatModel: {
     type: String,
     required: true,
-    enum: ['Project', 'User']
+    enum: ['Project', 'User', 'ChatChannel']
+  },
+  chatChannel: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'ChatChannel',
+    default: null
   },
   sender: {
     type: mongoose.Schema.Types.ObjectId,

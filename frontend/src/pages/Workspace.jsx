@@ -10,8 +10,7 @@ import OverviewTab from '../components/workspace/OverviewTab';
 import DocumentManager from '../components/workspace/docs/DocumentManager';
 import FileManager from '../components/workspace/files/FileManager';
 import TableManager from '../components/workspace/tables/TableManager';
-import ChatTab from '../components/workspace/ChatTab';
-import DiscussionsTab from '../components/workspace/DiscussionsTab';
+import CommunicationTab from '../components/workspace/CommunicationTab';
 import MembersTab from '../components/workspace/MembersTab';
 import ActivityTab from '../components/workspace/ActivityTab';
 import TaskBoard from '../components/workspace/tasks/TaskBoard';
@@ -31,11 +30,8 @@ const Workspace = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
-  // Chat state
-  const [messages, setMessages] = useState([]);
-  const [newMessage, setNewMessage] = useState('');
-  const socketRef = useRef();
-  const messagesEndRef = useRef(null);
+  // Socket state
+  const socketRef = useRef(null);
 
   // File state
   const [uploading, setUploading] = useState(false);
@@ -71,18 +67,6 @@ const Workspace = () => {
     socketRef.current = io('http://localhost:5000');
     socketRef.current.emit('join_project', id);
 
-    socketRef.current.on('load_messages', (history) => {
-      setMessages(history);
-    });
-
-    socketRef.current.on('receive_message', (message) => {
-      setMessages((prev) => [...prev, message]);
-    });
-
-    socketRef.current.on('message_updated', (data) => {
-      setMessages((prev) => prev.map(m => m._id === data.messageId ? { ...m, reactions: data.reactions } : m));
-    });
-
     socketRef.current.on('refresh_workspace', () => {
       fetchWorkspace();
     });
@@ -92,25 +76,7 @@ const Workspace = () => {
     };
   }, [id, user]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, activeTab]);
 
-  const sendMessage = (e, parentMessageId = null) => {
-    if (e) e.preventDefault();
-    if (!newMessage.trim()) return;
-
-    const messageData = {
-      projectId: id,
-      sender: user.username,
-      content: newMessage,
-      parentMessage: parentMessageId,
-      timestamp: new Date().toISOString()
-    };
-
-    socketRef.current.emit('send_message', messageData);
-    setNewMessage('');
-  };
 
   const handleAddNote = async (title, content) => {
     try {
@@ -234,11 +200,8 @@ const Workspace = () => {
             <button className={`${styles.navTab} ${activeTab === 'tables' ? styles.activeTab : ''}`} onClick={() => setActiveTab('tables')}>
               <FiLayout /> Tables
             </button>
-            <button className={`${styles.navTab} ${activeTab === 'chat' ? styles.activeTab : ''}`} onClick={() => setActiveTab('chat')}>
-              <FiMessageSquare /> Chat
-            </button>
-            <button className={`${styles.navTab} ${activeTab === 'discussions' ? styles.activeTab : ''}`} onClick={() => setActiveTab('discussions')}>
-              <FiMessageCircle /> Discussions
+            <button className={`${styles.navTab} ${activeTab === 'communication' ? styles.activeTab : ''}`} onClick={() => setActiveTab('communication')}>
+              <FiMessageSquare /> Communication
             </button>
             <button className={`${styles.navTab} ${activeTab === 'members' ? styles.activeTab : ''}`} onClick={() => setActiveTab('members')}>
               <FiUsers /> Members
@@ -283,11 +246,8 @@ const Workspace = () => {
               userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} 
             />
           )}
-          {activeTab === 'chat' && (
-            <ChatTab messages={messages} newMessage={newMessage} setNewMessage={setNewMessage} sendMessage={sendMessage} messagesEndRef={messagesEndRef} currentUser={user} />
-          )}
-          {activeTab === 'discussions' && (
-            <DiscussionsTab project={project} currentUser={user} userRole={project.creator?._id === user._id ? 'Owner' : project.members?.find(m => m.user._id === user._id)?.role || 'Viewer'} />
+          {activeTab === 'communication' && (
+            <CommunicationTab project={project} currentUser={user} socket={socketRef.current} />
           )}
           {activeTab === 'members' && (
             <MembersTab project={project} onProjectUpdate={fetchWorkspace} />

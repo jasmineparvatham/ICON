@@ -6,6 +6,11 @@ const CommentSchema = new mongoose.Schema({
     ref: 'Project',
     required: true
   },
+  discussionChannel: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'DiscussionChannel',
+    default: null
+  },
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

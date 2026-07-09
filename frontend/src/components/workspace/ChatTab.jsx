@@ -6,9 +6,54 @@ import Button from '../ui/Button';
 
 const emojis = ['👍', '❤️', '😂', '🎉', '🚀', '🔥'];
 
-const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEndRef, currentUser, onlineUsers = [], typingUser = null }) => {
+const ChatTab = ({ project, currentUser, channel, socket }) => {
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
   const [hoveredMessage, setHoveredMessage] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  const isCreator = String(project.creator?._id || project.creator) === String(currentUser._id);
+  const member = project.members?.find(m => String(m.user?._id || m.user) === String(currentUser._id));
+  const userRole = isCreator ? 'Owner' : (member?.role || 'Viewer');
+    
+  const canSend = ['Owner', 'Admin'].includes(userRole) || (channel?.canSendRoles ? channel.canSendRoles.includes(userRole) : true);
+
+  useEffect(() => {
+    if (!socket || !channel) return;
+
+    socket.emit('join_channel', { projectId: project._id, channelId: channel._id });
+
+    const handleLoadMessages = (history) => {
+      setMessages(history);
+    };
+
+    const handleReceiveMessage = (message) => {
+      // Make sure the message belongs to this channel
+      if (message.channelId === channel._id) {
+        setMessages((prev) => [...prev, message]);
+      }
+    };
+
+    const handleErrorMessage = (error) => {
+      alert(error.message || 'An error occurred with the chat server');
+    };
+
+    socket.on('load_messages', handleLoadMessages);
+    socket.on('receive_message', handleReceiveMessage);
+    socket.on('error_message', handleErrorMessage);
+
+    return () => {
+      socket.emit('leave_channel', { projectId: project._id, channelId: channel._id });
+      socket.off('load_messages', handleLoadMessages);
+      socket.off('receive_message', handleReceiveMessage);
+      socket.off('error_message', handleErrorMessage);
+    };
+  }, [socket, channel, project._id]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   // Group reactions by emoji
   const getReactionSummary = (reactions) => {
@@ -41,8 +86,19 @@ const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEnd
 
   const handleSend = (e) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
-    sendMessage(e, replyingTo?._id);
+    if (!newMessage.trim() || !socket || !channel) return;
+
+    const messageData = {
+      projectId: project._id,
+      channelId: channel._id,
+      sender: currentUser.username,
+      content: newMessage,
+      parentMessage: replyingTo?._id || null,
+      timestamp: new Date().toISOString()
+    };
+
+    socket.emit('send_message', messageData);
+    setNewMessage('');
     setReplyingTo(null);
   };
 
@@ -179,8 +235,8 @@ const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEnd
         <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <FiMessageSquare style={{ color: 'var(--primary-color)', fontSize: '1.25rem' }} />
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Project Chat</h2>
-            <span style={{ fontSize: '0.8rem', color: 'var(--success-color)' }}>{onlineUsers.length} online</span>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{channel ? channel.name : 'Project Chat'}</h2>
+            {channel?.description && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{channel.description}</span>}
           </div>
         </div>
 
@@ -192,11 +248,6 @@ const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEnd
             </div>
           ) : (
             messages.map((msg, index) => <MessageBubble key={msg._id || index} msg={msg} />)
-          )}
-          {typingUser && (
-            <div style={{ alignSelf: 'flex-start', color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic', paddingLeft: '3.5rem' }}>
-              {typingUser} is typing...
-            </div>
           )}
           <div ref={messagesEndRef} />
         </div>
@@ -225,24 +276,30 @@ const ChatTab = ({ messages, newMessage, setNewMessage, sendMessage, messagesEnd
           )}
 
           <div style={{ padding: '1.5rem' }}>
-            <form onSubmit={handleSend} style={{ display: 'flex', gap: '1rem' }}>
-              <input 
-                type="text" 
-                placeholder="Type your message..." 
-                value={newMessage} 
-                onChange={(e) => setNewMessage(e.target.value)}
-                style={{ 
-                  flex: 1, 
-                  padding: '0.75rem 1.25rem', 
-                  borderRadius: '999px', 
-                  border: '1px solid var(--border-color)', 
-                  backgroundColor: 'var(--bg-dark)', 
-                  color: 'var(--text-primary)',
-                  outline: 'none'
-                }}
-              />
-              <Button type="submit" variant="primary" icon={<FiSend />} style={{ borderRadius: '999px', padding: '0.75rem 1.5rem' }}>Send</Button>
-            </form>
+            {canSend ? (
+              <form onSubmit={handleSend} style={{ display: 'flex', gap: '1rem' }}>
+                <input 
+                  type="text" 
+                  placeholder="Type your message..." 
+                  value={newMessage} 
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  style={{ 
+                    flex: 1, 
+                    padding: '0.75rem 1.25rem', 
+                    borderRadius: '999px', 
+                    border: '1px solid var(--border-color)', 
+                    backgroundColor: 'var(--bg-dark)', 
+                    color: 'var(--text-primary)',
+                    outline: 'none'
+                  }}
+                />
+                <Button type="submit" variant="primary" icon={<FiSend />} style={{ borderRadius: '999px', padding: '0.75rem 1.5rem' }}>Send</Button>
+              </form>
+            ) : (
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '0.75rem', backgroundColor: 'var(--bg-dark)', borderRadius: '999px', border: '1px solid var(--border-color)' }}>
+                You do not have permission to send messages in this channel.
+              </div>
+            )}
           </div>
         </div>
       </div>

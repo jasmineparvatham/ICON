@@ -5,6 +5,7 @@ import { FiSearch, FiBell, FiLogOut, FiUser, FiUsers, FiSettings } from 'react-i
 import AuthContext from '../context/AuthContext';
 import NotificationCenter from './NotificationCenter';
 import Avatar from './ui/Avatar';
+import Badge from './ui/Badge';
 import styles from './Navbar.module.css';
 
 const Navbar = () => {

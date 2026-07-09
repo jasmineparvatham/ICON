@@ -14,6 +14,15 @@ const globalSearch = async (req, res) => {
   const regex = new RegExp('\\b' + escapedQuery, 'i');
 
   try {
+    // Get projects the user is a member or creator of
+    const userProjects = await Project.find({
+      $or: [
+        { creator: req.user._id },
+        { 'members.user': req.user._id }
+      ]
+    }).select('_id');
+    const userProjectIds = userProjects.map(p => p._id);
+
     const [users, teams, projects, documents, tasks] = await Promise.all([
       User.find({
         $or: [{ name: regex }, { username: regex }]
@@ -34,11 +43,13 @@ const globalSearch = async (req, res) => {
       }).limit(5).select('name description tags'),
 
       Document.find({
-        title: regex
+        title: regex,
+        project: { $in: userProjectIds }
       }).limit(5).select('title project'),
 
       Task.find({
-        title: regex
+        title: regex,
+        project: { $in: userProjectIds }
       }).limit(5).select('title status project')
     ]);
 

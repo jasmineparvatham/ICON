@@ -89,8 +89,58 @@ const hasPermission = (user, project, permission) => {
   return rolePerms.includes(permission);
 };
 
+const canAccessChannel = (user, project, channel) => {
+  if (!user || !project || !channel) return false;
+  
+  // Project membership verification
+  const member = project.members?.find(m => 
+    (m.user?._id?.toString() === user._id.toString()) || 
+    (m.user?.toString() === user._id.toString())
+  );
+  
+  // Is Creator/Owner of project
+  const isOwner = project.creator?._id?.toString() === user._id.toString() || project.creator?.toString() === user._id.toString();
+  
+  if (!member && !isOwner) return false;
+  
+  const userRole = isOwner ? 'Owner' : member.role;
+
+  // Channel allowedRoles check
+  if (!channel.allowedRoles || channel.allowedRoles.length === 0) return true; // If empty, assume open to all project members
+  
+  return channel.allowedRoles.includes(userRole);
+};
+
+const canSendInChannel = (user, project, channel) => {
+  if (!user || !project || !channel) return false;
+  
+  // Project membership verification
+  const member = project.members?.find(m => 
+    (m.user?._id?.toString() === user._id.toString()) || 
+    (m.user?.toString() === user._id.toString())
+  );
+  
+  const isOwner = project.creator?._id?.toString() === user._id.toString() || project.creator?.toString() === user._id.toString();
+  
+  if (!member && !isOwner) return false;
+  
+  const userRole = isOwner ? 'Owner' : member.role;
+
+  // Owner and Admin always have send permissions according to project RBAC
+  if (['Owner', 'Admin'].includes(userRole)) {
+    return true;
+  }
+
+  // Channel canSendRoles check
+  if (!channel.canSendRoles || channel.canSendRoles.length === 0) return true;
+  
+  return channel.canSendRoles.includes(userRole);
+};
+
 module.exports = {
   PERMISSIONS,
   ROLE_PERMISSIONS,
-  hasPermission
+  hasPermission,
+  canAccessChannel,
+  canSendInChannel
 };

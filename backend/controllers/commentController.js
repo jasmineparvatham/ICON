@@ -3,14 +3,32 @@ const Project = require('../models/Project');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const Activity = require('../models/Activity');
+const DiscussionChannel = require('../models/DiscussionChannel');
+const { canSendInChannel, canAccessChannel } = require('../utils/permissions');
 
 const createComment = async (req, res) => {
-  const { content, parentComment } = req.body;
+  const { content, parentComment, channelId } = req.body;
   const projectId = req.params.projectId;
 
   try {
+    if (channelId) {
+      const project = await Project.findById(projectId);
+      const channel = await DiscussionChannel.findById(channelId);
+      if (!project || !channel) {
+        return res.status(404).json({ message: 'Project or channel not found' });
+      }
+      
+      if (!canAccessChannel(req.user, project, channel)) {
+        return res.status(403).json({ message: 'Channel access denied' });
+      }
+      if (!canSendInChannel(req.user, project, channel)) {
+        return res.status(403).json({ message: 'You do not have permission to post in this discussion space' });
+      }
+    }
+
     const comment = await Comment.create({
       project: projectId,
+      discussionChannel: channelId || null,
       user: req.user._id,
       content,
       parentComment: parentComment || null
@@ -60,7 +78,11 @@ const createComment = async (req, res) => {
 
 const getComments = async (req, res) => {
   try {
-    const comments = await Comment.find({ project: req.params.projectId })
+    const query = { project: req.params.projectId };
+    if (req.query.channelId) {
+      query.discussionChannel = req.query.channelId;
+    }
+    const comments = await Comment.find(query)
       .populate('user', 'username name profilePicture')
       .populate('reactions.user', 'username name profilePicture')
       .populate({
@@ -166,12 +188,23 @@ const addReply = async (req, res) => {
 
     const reply = await Comment.create({
       project: parentComment.project,
+      discussionChannel: parentComment.discussionChannel,
       user: req.user._id,
       content: req.body.content,
       parentComment: parentComment._id
     });
 
     await reply.populate('user', 'username name profilePicture');
+
+    if (parentComment.user.toString() !== req.user._id.toString()) {
+      const Notification = require('../models/Notification');
+      await Notification.create({
+        user: parentComment.user,
+        content: `${req.user.name} replied to your comment in a discussion`,
+        type: 'Reply',
+        relatedId: parentComment.project
+      });
+    }
 
     res.status(201).json(reply);
   } catch (error) {
